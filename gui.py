@@ -1,4 +1,5 @@
-#AI PLUGIN WAS USED TO REVIEW THE CODE BLOCKS
+# GenAI Acknowledgement:
+# ChatGPT (OpenAI, https://chatgpt.com/) was used to review the code blocks.
 
 # Importing the libraries needed for the GUI, JSON files and date calculations
 import tkinter as tk
@@ -30,7 +31,8 @@ with open("maintenance_history.json", "r") as file:
 # Creating the main application window with its title and size
 root = tk.Tk()
 root.title("Mechanical Maintenance Management System")
-root.geometry("900x600")
+root.geometry("900x650")
+root.configure(bg="#F1F5F9")
 
 def open_equipment_window():
     # Creating a separate window for equipment management
@@ -53,7 +55,7 @@ def open_equipment_window():
 
     # Keeping the table and scrollbar in the same frame
     table_frame = tk.Frame(equipment_window)
-    table_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=10)
+    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
 
     # Creating a table for registered equipment
     equipment_table = ttk.Treeview(
@@ -63,21 +65,45 @@ def open_equipment_window():
         height=10
     )
 
-    # Setting the heading, width and alignment of each column
-    for col in columns:
-        equipment_table.heading(col, text=col)
-        equipment_table.column(col, width=130, anchor="center")
+    # Setting individual column widths based on the equipment details
+    widths = (90, 240, 120, 180, 100, 100, 100)
 
-    # Adding a scrollbar to view more equipment records
+    for col, width in zip(columns, widths):
+        equipment_table.heading(col, text=col)
+
+        if col in ("Name", "Type", "Location"):
+            alignment = "w"
+        else:
+            alignment = "center"
+
+        equipment_table.column(
+            col,
+            width=width,
+            anchor=alignment,
+            stretch=False
+        )
+
+    # Adding vertical and horizontal scrollbars to view equipment records
     scrollbar = ttk.Scrollbar(
         table_frame,
         orient=tk.VERTICAL,
         command=equipment_table.yview
     )
-    equipment_table.configure(yscrollcommand=scrollbar.set)
 
-    equipment_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    horizontal_scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient=tk.HORIZONTAL,
+        command=equipment_table.xview
+    )
+
+    equipment_table.configure(
+        yscrollcommand=scrollbar.set,
+        xscrollcommand=horizontal_scrollbar.set
+    )
+
+    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
     scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+    equipment_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     def display_equipment(records):
         # Clearing the table to avoid displaying duplicate records
@@ -734,7 +760,7 @@ def open_work_order_window():
     # Creating a separate window for managing work orders
     work_order_window = tk.Toplevel(root)
     work_order_window.title("Work Orders")
-    work_order_window.geometry("1200x650")
+    work_order_window.geometry("850x650")
 
     tk.Label(
         work_order_window,
@@ -749,7 +775,7 @@ def open_work_order_window():
     )
 
     table_frame = tk.Frame(work_order_window)
-    table_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=10)
+    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
 
     work_order_table = ttk.Treeview(
         table_frame,
@@ -758,20 +784,45 @@ def open_work_order_window():
         height=8
     )
 
-    for column in columns:
-        work_order_table.heading(column, text=column)
-        work_order_table.column(column, width=180, anchor="center")
+    # Giving more space to the fault description than the other columns
+    widths = (90, 90, 400, 100, 100)
 
-    # Adding a scrollbar to view more work orders
+    for column, width in zip(columns, widths):
+        work_order_table.heading(column, text=column)
+
+        if column == "Fault Description":
+            alignment = "w"
+        else:
+            alignment = "center"
+
+        work_order_table.column(
+            column,
+            width=width,
+            anchor=alignment,
+            stretch=False
+        )
+
+    # Adding vertical and horizontal scrollbars to view work orders
     scrollbar = ttk.Scrollbar(
         table_frame,
         orient=tk.VERTICAL,
         command=work_order_table.yview
     )
-    work_order_table.configure(yscrollcommand=scrollbar.set)
 
-    work_order_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    horizontal_scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient=tk.HORIZONTAL,
+        command=work_order_table.xview
+    )
+
+    work_order_table.configure(
+        yscrollcommand=scrollbar.set,
+        xscrollcommand=horizontal_scrollbar.set
+    )
+
+    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
     scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+    work_order_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     # Maintaining the same row colours as the equipment table
     work_order_table.tag_configure("evenrow", background="#FFFFFF")
@@ -1428,21 +1479,45 @@ def open_schedule_window():
         height=9
     )
 
-    widths = (105, 110, 250, 135, 125, 135, 110)
+    # Giving more space to the maintenance task description
+    widths = (90, 90, 400, 120, 100, 120, 100)
 
     for column, width in zip(columns, widths):
         schedule_table.heading(column, text=column)
-        schedule_table.column(column, width=width, anchor="center")
 
+        if column == "Maintenance Task":
+            alignment = "w"
+        else:
+            alignment = "center"
+
+        schedule_table.column(
+            column,
+            width=width,
+            anchor=alignment,
+            stretch=False
+        )
+
+    # Adding vertical and horizontal scrollbars to view maintenance schedules
     scrollbar = ttk.Scrollbar(
         table_frame,
         orient=tk.VERTICAL,
         command=schedule_table.yview
     )
 
-    schedule_table.configure(yscrollcommand=scrollbar.set)
-    schedule_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+    horizontal_scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient=tk.HORIZONTAL,
+        command=schedule_table.xview
+    )
+
+    schedule_table.configure(
+        yscrollcommand=scrollbar.set,
+        xscrollcommand=horizontal_scrollbar.set
+    )
+
+    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
     scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+    schedule_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     schedule_table.tag_configure("evenrow", background="#FFFFFF")
     schedule_table.tag_configure("oddrow", background="#C5D3E0")
@@ -1476,6 +1551,13 @@ def open_schedule_window():
         for index, schedule in enumerate(records):
             row_tag = "evenrow" if index % 2 == 0 else "oddrow"
 
+            # Displaying the correct singular or plural maintenance interval
+            interval = schedule["maintenance_interval"]
+            unit = schedule["interval_unit"]
+
+            if interval == 1:
+                unit = unit.rstrip("s")
+
             schedule_table.insert(
                 "",
                 tk.END,
@@ -1484,7 +1566,7 @@ def open_schedule_window():
                     schedule["equipment_id"],
                     schedule["maintenance_task"],
                     schedule["last_maintenance_date"],
-                    f'{schedule["maintenance_interval"]} {schedule["interval_unit"]}',
+                    f"{interval} {unit}",
                     schedule["next_maintenance_date"],
                     maintenance_status(schedule["next_maintenance_date"])
                 ),
@@ -2116,11 +2198,23 @@ def open_history_window():
         height=9
     )
 
-    widths = (100, 110, 110, 130, 200, 230, 170, 90, 110)
+    # Giving more space to fault descriptions, work performed and parts replaced
+    widths = (90, 90, 90, 110, 400, 600, 180, 60, 90)
 
     for column, width in zip(columns, widths):
         table.heading(column, text=column)
-        table.column(column, width=width, anchor="center")
+
+        if column in ("Fault Description", "Work Performed", "Parts Replaced"):
+            alignment = "w"
+        else:
+            alignment = "center"
+
+        table.column(
+            column,
+            width=width,
+            anchor=alignment,
+            stretch=False
+        )
 
     vertical_scrollbar = ttk.Scrollbar(
         table_frame,
@@ -2167,22 +2261,18 @@ def open_history_window():
         for index, history in enumerate(records):
             row_tag = "evenrow" if index % 2 == 0 else "oddrow"
 
-            work_order_id = history.get("work_order_id")
-            if not work_order_id:
-                work_order_id = "N/A"
+            # Displaying missing maintenance details as null
+            work_order_id = history.get("work_order_id") or "null"
 
             currency = history.get("maintenance_cost_currency")
             cost = history.get("maintenance_cost")
 
             if cost is None:
-                cost_display = "Not recorded"
+                cost_display = "null"
             else:
                 cost_display = str(cost)
 
-            if currency is None:
-                currency_display = "N/A"
-            else:
-                currency_display = currency
+            currency_display = currency or "null"
 
             table.insert(
                 "",
@@ -2192,15 +2282,14 @@ def open_history_window():
                     work_order_id,
                     history["equipment_id"],
                     history["maintenance_date"],
-                    history.get("fault_description", ""),
-                    history.get("work_performed", ""),
-                    history.get("parts_replaced", ""),
+                    history.get("fault_description") or "null",
+                    history.get("work_performed") or "null",
+                    history.get("parts_replaced") or "null",
                     currency_display,
                     cost_display
                 ),
                 tags=(row_tag,)
             )
-
     def refresh_history():
         display_history(load_history())
 
@@ -2700,46 +2789,136 @@ def open_history_window():
         command=cancel_history_deletion
     ).grid(row=1, column=2, padx=10, pady=10)
 
-# Displaying the application name at the top of the main window
-heading = tk.Label(
-    root,
-    text="Mechanical Maintenance Management System",
-    font=("Arial", 20, "bold")
-)
-heading.pack(pady=20)
+# Drawing reusable icons for the dashboard cards
+def draw_icon(parent, symbol, colour="#315B7D", size=40):
+    canvas = tk.Canvas(
+        parent, width=40, height=40, bg=parent.cget("bg"),
+        highlightthickness=0, cursor="hand2"
+    )
 
-# Creating navigation buttons for accessing the four main sections of the application
-equipment_button = tk.Button(
-    root,
-    text="Equipment Management",
-    font=("Arial", 14),
-    command=open_equipment_window
-)
-equipment_button.pack(pady=10)
+    if symbol == "gear":
+        canvas.create_polygon(
+            16, 3, 24, 3, 25, 8, 29, 10,
+            34, 8, 38, 15, 34, 19, 34, 23,
+            38, 27, 34, 34, 29, 32, 25, 34,
+            24, 38, 16, 38, 15, 34, 11, 32,
+            6, 34, 2, 27, 6, 23, 6, 19,
+            2, 15, 6, 8, 11, 10, 15, 8,
+            fill="", outline=colour, width=2
+        )
+        canvas.create_oval(13, 13, 27, 27, outline=colour, width=2)
 
-work_order_button = tk.Button(
-    root,
-    text="Work Orders",
-    font=("Arial", 14),
-    command=open_work_order_window
-)
-work_order_button.pack(pady=10)
+    elif symbol == "clipboard":
+        canvas.create_rectangle(8, 7, 32, 37, outline=colour, width=2)
+        canvas.create_rectangle(14, 3, 26, 11, fill="white", outline=colour, width=2)
+        for y in (17, 24, 31):
+            canvas.create_line(13, y, 16, y, fill=colour, width=2)
+            canvas.create_line(20, y, 28, y, fill=colour, width=2)
 
-schedule_button = tk.Button(
-    root,
-    text="Maintenance Scheduling",
-    font=("Arial", 14),
-    command=open_schedule_window
-)
-schedule_button.pack(pady=10)
+    elif symbol == "calendar":
+        canvas.create_rectangle(4, 8, 32, 34, outline=colour, width=2)
+        canvas.create_line(4, 16, 32, 16, fill=colour, width=2)
+        for x in (11, 25):
+            canvas.create_line(x, 3, x, 12, fill=colour, width=2)
+        canvas.create_oval(20, 20, 38, 38, fill="white", outline=colour, width=2)
+        canvas.create_line(29, 24, 29, 29, 33, 29, fill=colour, width=2)
 
-history_button = tk.Button(
-    root,
-    text="Maintenance History",
-    font=("Arial", 14),
-    command=open_history_window
-)
-history_button.pack(pady=10)
+    elif symbol == "history":
+        canvas.create_arc(
+            5, 5, 35, 35, start=140, extent=-310,
+            style=tk.ARC, outline=colour, width=2
+        )
+        canvas.create_line(4, 5, 4, 14, 13, 14, fill=colour, width=2)
+        canvas.create_line(20, 10, 20, 20, 27, 24, fill=colour, width=2)
 
-# Keeping the application running until the main window is closed
+    # Adjusting the icon and canvas size
+    canvas.scale("all", 0, 0, size / 40, size / 40)
+    canvas.configure(width=size, height=size)
+
+    return canvas
+
+# Creating the main dashboard header
+header = tk.Frame(root, bg="#223D56")
+header.pack(fill=tk.X)
+
+draw_icon(header, "gear", "white", 48).pack(pady=(15, 0))
+
+tk.Label(
+    header, text="Mechanical Maintenance Management System",
+    font=("Arial", 20, "bold"), bg="#223D56", fg="white"
+).pack(pady=5)
+
+tk.Label(
+    header, text="Industrial Equipment and Maintenance Management",
+    font=("Arial", 11), bg="#223D56", fg="#CBD5E1"
+).pack(pady=(0, 20))
+
+tk.Label(
+    root, text="Main Dashboard", font=("Arial", 16, "bold"),
+    bg="#F1F5F9", fg="#223D56"
+).pack(pady=15)
+
+dashboard = tk.Frame(root, bg="#F1F5F9")
+dashboard.pack()
+
+# Linking each management section to its existing function
+actions = (
+    ("gear", "Equipment Management", "Register and manage equipment", open_equipment_window),
+    ("clipboard", "Work Orders", "Manage faults and maintenance tasks", open_work_order_window),
+    ("calendar", "Maintenance Scheduling", "Plan preventive maintenance", open_schedule_window),
+    ("history", "Maintenance History", "View completed maintenance records", open_history_window)
+)
+
+# Changing the card colour when the mouse moves over it
+def change_card_colour(card, colour):
+    card.configure(bg=colour)
+    for widget in card.winfo_children():
+        widget.configure(bg=colour)
+
+# Creating reusable dashboard cards
+for index, (symbol, name, description, action) in enumerate(actions):
+    card = tk.Frame(
+        dashboard, bg="white", width=350, height=130,
+        highlightbackground="#CBD5E1", highlightthickness=1,
+        cursor="hand2", takefocus=True
+    )
+    card.grid(row=index // 2, column=index % 2, padx=10, pady=8)
+    card.pack_propagate(False)
+
+    draw_icon(card, symbol).pack(pady=(10, 3))
+
+    tk.Label(
+        card, text=name, font=("Arial", 13, "bold"),
+        bg="white", fg="#172B40", cursor="hand2"
+    ).pack(pady=3)
+
+    tk.Label(
+        card, text=description, font=("Arial", 10),
+        bg="white", fg="#64748B", cursor="hand2"
+    ).pack(pady=5)
+
+    # Allowing the user to click anywhere on the card
+    for widget in (card, *card.winfo_children()):
+        widget.bind("<Button-1>", lambda event, func=action: func())
+        widget.bind("<Enter>", lambda event, frame=card: change_card_colour(frame, "#E2E8F0"))
+        widget.bind("<Leave>", lambda event, frame=card: change_card_colour(frame, "white"))
+
+    card.bind("<Return>", lambda event, func=action: func())
+    card.bind("<space>", lambda event, func=action: func())
+
+# Providing a button for closing the application
+tk.Button(
+    root, text="Exit System", command=root.destroy,
+    font=("Arial", 12, "bold"), bg="#A33B3B",
+    fg="white", activebackground="#852E2E",
+    activeforeground="white", width=15,
+    relief="flat", cursor="hand2"
+).pack(pady=15, ipady=5)
+
+# Displaying the application footer
+tk.Label(
+    root, text="Mechanical Maintenance Management System | Version 1.0",
+    font=("Arial", 10), bg="#172B40", fg="#CBD5E1"
+).pack(side=tk.BOTTOM, fill=tk.X, ipady=8)
+
 root.mainloop()
