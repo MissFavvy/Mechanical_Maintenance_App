@@ -1,3 +1,6 @@
+# GenAI Acknowledgement:
+# ChatGPT (OpenAI, https://chatgpt.com/) was used to review the code blocks.
+
 # Imported these libraries to load and save records, validate dates and calculate the next maintenance date
 import json
 from datetime import datetime, timedelta
