@@ -1,32 +1,34 @@
 # GenAI Acknowledgement:
 # ChatGPT (OpenAI, https://chatgpt.com/) was used to review the code blocks.
 
-# Importing the libraries needed for the GUI, JSON files and date calculations
+# Importing the libraries and shared functions needed for the GUI
 import tkinter as tk
-import json
 from tkinter import ttk, messagebox
-from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
+from datetime import datetime
+from maintenance_core import (
+    load_data,
+    save_data,
+    find_record,
+    generate_id,
+    parse_date,
+    calculate_next_maintenance_date,
+    check_maintenance_status
+)
 
 # Loading previously saved equipment records
-with open("equipment_data.json", "r") as file:
-    equipment_list = json.load(file)
+equipment_list = load_data("equipment_data.json")
 
 # Keeping track of the last used ID numbers to avoid repeating IDs
-with open("id_counters.json", "r") as file:
-    id_counters = json.load(file)
+id_counters = load_data("id_counters.json")
 
 # Loading previously saved work orders
-with open("work_orders.json", "r") as file:
-    work_order_list = json.load(file)
+work_order_list = load_data("work_orders.json")
 
 # Loading previously saved maintenance schedules
-with open("maintenance_schedule.json", "r") as file:
-    maintenance_schedule_list = json.load(file)
+maintenance_schedule_list = load_data("maintenance_schedule.json")
 
 # Loading previously saved maintenance history
-with open("maintenance_history.json", "r") as file:
-    maintenance_history_list = json.load(file)
+maintenance_history_list = load_data("maintenance_history.json")
 
 # Creating the main application window with its title and size
 root = tk.Tk()
@@ -34,12 +36,116 @@ root.title("Mechanical Maintenance Management System")
 root.geometry("900x650")
 root.configure(bg="#F1F5F9")
 
+# Creating reusable tables for all four management windows
+def create_table(parent, columns, widths, height, left_aligned, use_grid=False):
+    table_frame = tk.Frame(parent)
+    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
+
+    table = ttk.Treeview(
+        table_frame,
+        columns=columns,
+        show="headings",
+        height=height
+    )
+
+    # Setting the width and alignment of each column
+    for column, width in zip(columns, widths):
+        table.heading(column, text=column)
+        alignment = "w" if column in left_aligned else "center"
+
+        # Allowing the columns to adjust when the window size changes
+        table.column(
+            column,
+            width=width,
+            minwidth=width,
+            anchor=alignment,
+            stretch=not use_grid
+        )
+
+    # Adding scrollbars to the table
+    vertical_scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient=tk.VERTICAL,
+        command=table.yview
+    )
+
+    horizontal_scrollbar = ttk.Scrollbar(
+        table_frame,
+        orient=tk.HORIZONTAL,
+        command=table.xview
+    )
+
+    table.configure(
+        yscrollcommand=vertical_scrollbar.set,
+        xscrollcommand=horizontal_scrollbar.set
+    )
+
+    # Keeping the existing table layout for each window
+    if use_grid:
+        table.grid(row=0, column=0, sticky="nsew")
+        vertical_scrollbar.grid(row=0, column=1, sticky="ns")
+        horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
+        table_frame.columnconfigure(0, weight=1)
+        table_frame.rowconfigure(0, weight=1)
+    else:
+        horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
+        vertical_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+    # Alternating row colours for better readability
+    table.tag_configure("evenrow", background="#FFFFFF")
+    table.tag_configure("oddrow", background="#C5D3E0")
+
+    return table
+
+# Keeping track of the form currently open in each window
+def create_form_switcher():
+    active_form = None
+
+    def show_form(frame):
+        nonlocal active_form
+
+        # Hiding the current form before opening another
+        if active_form is not None:
+            active_form.pack_forget()
+
+        # Clicking the same button again closes the form
+        if active_form == frame:
+            active_form = None
+        else:
+            frame.pack(pady=10)
+            active_form = frame
+
+    return show_form
+
+# Creating input fields with their labels and allowing different entry sizes
+def create_input_field(frame, label, row, width=35, pady=6):
+    tk.Label(frame, text=label).grid(
+        row=row, column=0, padx=10, pady=pady, sticky="e"
+    )
+    entry = tk.Entry(frame, width=width)
+    entry.grid(row=row, column=1, padx=10, pady=pady)
+    return entry
+
+# Creating the standard input fields used in work orders and schedules
+def add_field(frame, label, row):
+    return create_input_field(frame, label, row)
+
+# Checking whether the equipment is already registered
+def equipment_exists(equipment_id):
+    records = load_data("equipment_data.json")
+    return find_record(records, equipment_id) is not None
+
+# Checking the entered date and returning it in the required format
+def validate_date(date_text):
+    date = parse_date(date_text)
+    return date.strftime("%Y-%m-%d") if date is not None else None
+
 def open_equipment_window():
     # Creating a separate window for equipment management
     equipment_window = tk.Toplevel(root)
     equipment_window.title("Equipment Management")
     equipment_window.geometry("1000x650")
-
     equipment_heading = tk.Label(
         equipment_window,
         text="Equipment Records",
@@ -53,57 +159,12 @@ def open_equipment_window():
         "Temperature", "Vibration", "Operating Hours"
     )
 
-    # Keeping the table and scrollbar in the same frame
-    table_frame = tk.Frame(equipment_window)
-    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
-
-    # Creating a table for registered equipment
-    equipment_table = ttk.Treeview(
-        table_frame,
-        columns=columns,
-        show="headings",
-        height=10
-    )
-
-    # Setting individual column widths based on the equipment details
     widths = (90, 240, 120, 180, 100, 100, 100)
 
-    for col, width in zip(columns, widths):
-        equipment_table.heading(col, text=col)
-
-        if col in ("Name", "Type", "Location"):
-            alignment = "w"
-        else:
-            alignment = "center"
-
-        equipment_table.column(
-            col,
-            width=width,
-            anchor=alignment,
-            stretch=False
-        )
-
-    # Adding vertical and horizontal scrollbars to view equipment records
-    scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.VERTICAL,
-        command=equipment_table.yview
+    equipment_table = create_table(
+        equipment_window, columns, widths, 10,
+        ("Name", "Type", "Location")
     )
-
-    horizontal_scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.HORIZONTAL,
-        command=equipment_table.xview
-    )
-
-    equipment_table.configure(
-        yscrollcommand=scrollbar.set,
-        xscrollcommand=horizontal_scrollbar.set
-    )
-
-    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
-    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-    equipment_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
     def display_equipment(records):
         # Clearing the table to avoid displaying duplicate records
@@ -113,7 +174,6 @@ def open_equipment_window():
         # Displaying equipment records with alternating row colours
         for index, equipment in enumerate(records):
             row_tag = "evenrow" if index % 2 == 0 else "oddrow"
-
             equipment_table.insert("", tk.END, values=(
                 equipment["id"],
                 equipment["name"],
@@ -123,10 +183,6 @@ def open_equipment_window():
                 "null" if equipment["vibration"] is None else equipment["vibration"],
                 "null" if equipment["operating_hours"] is None else equipment["operating_hours"]
             ), tags=(row_tag,))
-
-    # Alternating row colours for better readability
-    equipment_table.tag_configure("evenrow", background="#FFFFFF")
-    equipment_table.tag_configure("oddrow", background="#C5D3E0")
 
     # Displaying all saved equipment when the window opens
     display_equipment(equipment_list)
@@ -145,22 +201,8 @@ def open_equipment_window():
     update_equipment_frame = tk.Frame(form_container)
     delete_equipment_frame = tk.Frame(form_container)
 
-    # Keeping track of which form is currently open
-    active_form = None
-
-    def show_form(frame):
-        nonlocal active_form
-
-        # Hiding the current form before opening another
-        if active_form is not None:
-            active_form.pack_forget()
-
-        # Clicking the same button again closes the form
-        if active_form == frame:
-            active_form = None
-        else:
-            frame.pack(pady=10)
-            active_form = frame
+    # Making sure only one equipment form is open at a time
+    show_form = create_form_switcher()
 
     def show_add_equipment_form():
         # Displaying all equipment records before opening or closing the registration form
@@ -188,52 +230,41 @@ def open_equipment_window():
         text="Equipment Name"
     )
     name_label.grid(row=0, column=0, padx=10, pady=5)
-
     name_entry = tk.Entry(add_equipment_frame)
     name_entry.grid(row=1, column=0, padx=10, pady=5)
-
     type_label = tk.Label(
         add_equipment_frame,
         text="Equipment Type"
     )
     type_label.grid(row=0, column=1, padx=10, pady=5)
-
     type_entry = tk.Entry(add_equipment_frame)
     type_entry.grid(row=1, column=1, padx=10, pady=5)
-
     location_label = tk.Label(
         add_equipment_frame,
         text="Equipment Location"
     )
     location_label.grid(row=0, column=2, padx=10, pady=5)
-
     location_entry = tk.Entry(add_equipment_frame)
     location_entry.grid(row=1, column=2, padx=10, pady=5)
-
     temperature_label = tk.Label(
         add_equipment_frame,
         text="Temperature"
     )
     temperature_label.grid(row=2, column=0, padx=10, pady=5)
-
     temperature_entry = tk.Entry(add_equipment_frame)
     temperature_entry.grid(row=3, column=0, padx=10, pady=5)
-
     vibration_label = tk.Label(
         add_equipment_frame,
         text="Vibration"
     )
     vibration_label.grid(row=2, column=1, padx=10, pady=5)
-
     vibration_entry = tk.Entry(add_equipment_frame)
     vibration_entry.grid(row=3, column=1, padx=10, pady=5)
-
     operating_hours_label = tk.Label(
         add_equipment_frame,
         text="Operating Hours"
     )
     operating_hours_label.grid(row=2, column=2, padx=10, pady=5)
-
     operating_hours_entry = tk.Entry(add_equipment_frame)
     operating_hours_entry.grid(row=3, column=2, padx=10, pady=5)
 
@@ -269,16 +300,11 @@ def open_equipment_window():
             return
 
         # Loading the last used ID number before generating a new ID
-        with open("id_counters.json", "r") as file:
-            counters = json.load(file)
-
-        next_number = counters["last_equipment_id"] + 1
-        equipment_id = f"EQ{next_number:03d}"
+        counters = load_data("id_counters.json")
+        next_number, equipment_id = generate_id(counters, "last_equipment_id", "EQ")
 
         # Checking existing equipment IDs to avoid duplicates
-        with open("equipment_data.json", "r") as file:
-            saved_equipment = json.load(file)
-
+        saved_equipment = load_data("equipment_data.json")
         existing_ids = {
             equipment["id"] for equipment in saved_equipment
         }
@@ -301,15 +327,11 @@ def open_equipment_window():
 
         # Adding the new equipment to the list and saving it to the JSON file
         saved_equipment.append(new_equipment)
-
-        with open("equipment_data.json", "w") as file:
-            json.dump(saved_equipment, file, indent=4)
+        save_data("equipment_data.json", saved_equipment)
 
         # Saving the last used ID number for the next registration
         counters["last_equipment_id"] = next_number
-
-        with open("id_counters.json", "w") as file:
-            json.dump(counters, file, indent=4)
+        save_data("id_counters.json", counters)
 
         # Updating the equipment list with the latest saved records
         equipment_list.clear()
@@ -355,7 +377,6 @@ def open_equipment_window():
             operating_hours_entry
         ):
             entry.delete(0, tk.END)
-
         display_equipment(equipment_list)
         show_form(add_equipment_frame)
 
@@ -380,7 +401,6 @@ def open_equipment_window():
         font=("Arial", 12)
     )
     search_label.grid(row=0, column=0, padx=10, pady=10)
-
     search_entry = tk.Entry(search_equipment_frame)
     search_entry.grid(row=0, column=1, padx=10, pady=10)
 
@@ -397,12 +417,11 @@ def open_equipment_window():
             return
 
         # Allowing both uppercase and lowercase letters when searching for equipment
-        for equipment in equipment_list:
-            if equipment["id"].casefold() == search_id.casefold():
-
-                # Displaying only the equipment that matches the entered ID
-                display_equipment([equipment])
-                return
+        equipment = find_record(equipment_list, search_id)
+        if equipment is not None:
+            # Displaying only the equipment that matches the entered ID
+            display_equipment([equipment])
+            return
 
         # Showing a warning if the equipment is not found
         messagebox.showwarning(
@@ -457,28 +476,20 @@ def open_equipment_window():
         entry = tk.Entry(update_equipment_frame)
         entry.grid(row=row_number, column=1, padx=10, pady=5)
         update_fields[field] = entry
-
     selected_equipment = None
 
     def find_equipment_to_update():
         nonlocal selected_equipment
-
         search_id = update_id_entry.get().strip()
         selected_equipment = None
-
         for entry in update_fields.values():
             entry.delete(0, tk.END)
-
         if not search_id:
             messagebox.showwarning("Missing Information", "Enter an equipment ID.")
             return
 
         # Allowing both uppercase and lowercase letters when finding equipment to update
-        for equipment in equipment_list:
-            if equipment["id"].casefold() == search_id.casefold():
-                selected_equipment = equipment
-                break
-
+        selected_equipment = find_record(equipment_list, search_id)
         if selected_equipment is None:
             messagebox.showwarning("Not Found", "Equipment not found.")
             return
@@ -487,35 +498,29 @@ def open_equipment_window():
         for field, entry in update_fields.items():
             value = selected_equipment[field]
             entry.insert(0, "" if value is None else str(value))
-
         display_equipment([selected_equipment])
 
     def save_equipment_update():
         nonlocal selected_equipment
-
         if selected_equipment is None:
             messagebox.showwarning("Missing Information", "Find equipment first.")
             return
-
         updated_values = {}
 
         # Checking that the name, type and location are not left empty
         for field in ("name", "type", "location"):
             value = update_fields[field].get().strip().title()
-
             if not value:
                 messagebox.showwarning(
                     "Missing Information",
                     "Equipment Name, Type, and Location are required."
                 )
                 return
-
             updated_values[field] = value
 
         # Checking that the readings are numbers and storing empty readings as None
         for field in ("temperature", "vibration", "operating_hours"):
             value = update_fields[field].get().strip()
-
             try:
                 updated_values[field] = float(value) if value else None
             except ValueError:
@@ -526,30 +531,19 @@ def open_equipment_window():
                 return
 
         # Loading the latest equipment records before saving changes
-        with open("equipment_data.json", "r") as file:
-            saved_equipment = json.load(file)
-
-        equipment_found = False
-
-        for equipment in saved_equipment:
-            if equipment["id"].casefold() == selected_equipment["id"].casefold():
-                equipment.update(updated_values)
-                equipment_found = True
-                break
-
-        if not equipment_found:
+        saved_equipment = load_data("equipment_data.json")
+        equipment = find_record(saved_equipment, selected_equipment["id"])
+        if equipment is None:
             messagebox.showwarning("Not Found", "Equipment no longer exists.")
             selected_equipment = None
             return
+        equipment.update(updated_values)
 
         # Saving the updated details to JSON and refreshing the equipment table
-        with open("equipment_data.json", "w") as file:
-            json.dump(saved_equipment, file, indent=4)
-
+        save_data("equipment_data.json", saved_equipment)
         equipment_list.clear()
         equipment_list.extend(saved_equipment)
         display_equipment(equipment_list)
-
         messagebox.showinfo("Success", "Equipment updated successfully.")
         selected_equipment = None
 
@@ -568,13 +562,10 @@ def open_equipment_window():
     # Clearing the entered changes without saving them
     def cancel_equipment_update():
         nonlocal selected_equipment
-
         selected_equipment = None
         update_id_entry.delete(0, tk.END)
-
         for entry in update_fields.values():
             entry.delete(0, tk.END)
-
         display_equipment(equipment_list)
         show_form(update_equipment_frame)
 
@@ -591,49 +582,27 @@ def open_equipment_window():
         command=cancel_equipment_update
     ).grid(row=7, column=2, padx=10, pady=10)
 
-    # Creating the buttons for adding, searching, updating and deleting equipment
-    add_equipment_button = tk.Button(
-        equipment_button_frame,
-        text="Add Equipment",
-        font=("Arial", 12),
-        width=17,
-        command=show_add_equipment_form
+    # Creating the equipment management buttons using a loop to avoid repeated code
+    actions = (
+        ("Add Equipment", show_add_equipment_form),
+        ("Search Equipment", show_search_equipment_form),
+        ("Update Equipment", show_update_equipment_form),
+        ("Delete Equipment", show_delete_equipment_form)
     )
-    add_equipment_button.pack(side=tk.LEFT, padx=5)
 
-    search_equipment_button = tk.Button(
-        equipment_button_frame,
-        text="Search Equipment",
-        font=("Arial", 12),
-        width=17,
-        command=show_search_equipment_form
-    )
-    search_equipment_button.pack(side=tk.LEFT, padx=5)
-
-    update_equipment_button = tk.Button(
-        equipment_button_frame,
-        text="Update Equipment",
-        font=("Arial", 12),
-        width=17,
-        command=show_update_equipment_form
-    )
-    update_equipment_button.pack(side=tk.LEFT, padx=5)
-
-    delete_equipment_button = tk.Button(
-        equipment_button_frame,
-        text="Delete Equipment",
-        font=("Arial", 12),
-        width=17,
-        command=show_delete_equipment_form
-    )
-    delete_equipment_button.pack(side=tk.LEFT, padx=5)
-
+    for label, action in actions:
+        tk.Button(
+            equipment_button_frame,
+            text=label,
+            font=("Arial", 12),
+            width=17,
+            command=action
+        ).pack(side=tk.LEFT, padx=5)
 
     # Creating a form for deleting equipment
     tk.Label(delete_equipment_frame, text="Equipment ID").grid(
         row=0, column=0, padx=10, pady=10
     )
-
     delete_id_entry = tk.Entry(delete_equipment_frame)
     delete_id_entry.grid(row=0, column=1, padx=10, pady=10)
 
@@ -645,30 +614,16 @@ def open_equipment_window():
             return
 
         # Loading the latest saved equipment records before deletion
-        with open("equipment_data.json", "r") as file:
-            saved_equipment = json.load(file)
-
-        equipment_to_delete = None
-
-        for equipment in saved_equipment:
-            if equipment["id"].casefold() == delete_id.casefold():
-                equipment_to_delete = equipment
-                break
-
+        saved_equipment = load_data("equipment_data.json")
+        equipment_to_delete = find_record(saved_equipment, delete_id)
         if equipment_to_delete is None:
             messagebox.showwarning("Not Found", "Equipment not found.")
             return
 
         # Checking for maintenance records linked to the selected equipment
-        with open("work_orders.json", "r") as file:
-            saved_work_orders = json.load(file)
-
-        with open("maintenance_schedule.json", "r") as file:
-            saved_schedules = json.load(file)
-
-        with open("maintenance_history.json", "r") as file:
-            saved_history = json.load(file)
-
+        saved_work_orders = load_data("work_orders.json")
+        saved_schedules = load_data("maintenance_schedule.json")
+        saved_history = load_data("maintenance_history.json")
         equipment_id = equipment_to_delete["id"]
 
         # Checking if the equipment has any existing work orders
@@ -692,16 +647,12 @@ def open_equipment_window():
         # Preventing equipment deletion when there are linked maintenance records
         if has_work_order or has_maintenance_schedule or has_maintenance_history:
             reasons = []
-
             if has_work_order:
                 reasons.append("Existing work order")
-
             if has_maintenance_schedule:
                 reasons.append("Existing maintenance schedule")
-
             if has_maintenance_history:
                 reasons.append("Existing maintenance history")
-
             messagebox.showwarning(
                 "Deletion Not Allowed",
                 "This equipment cannot be deleted because it has:\n\n"
@@ -717,17 +668,13 @@ def open_equipment_window():
 
         if not confirmation:
             return
-
         saved_equipment.remove(equipment_to_delete)
 
         # Saving the remaining equipment records to the JSON file
-        with open("equipment_data.json", "w") as file:
-            json.dump(saved_equipment, file, indent=4)
-
+        save_data("equipment_data.json", saved_equipment)
         equipment_list.clear()
         equipment_list.extend(saved_equipment)
         display_equipment(equipment_list)
-
         delete_id_entry.delete(0, tk.END)
         messagebox.showinfo("Success", "Equipment deleted successfully.")
 
@@ -774,65 +721,16 @@ def open_work_order_window():
         "Priority", "Status"
     )
 
-    table_frame = tk.Frame(work_order_window)
-    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
-
-    work_order_table = ttk.Treeview(
-        table_frame,
-        columns=columns,
-        show="headings",
-        height=8
-    )
-
-    # Giving more space to the fault description than the other columns
     widths = (90, 90, 400, 100, 100)
 
-    for column, width in zip(columns, widths):
-        work_order_table.heading(column, text=column)
-
-        if column == "Fault Description":
-            alignment = "w"
-        else:
-            alignment = "center"
-
-        work_order_table.column(
-            column,
-            width=width,
-            anchor=alignment,
-            stretch=False
-        )
-
-    # Adding vertical and horizontal scrollbars to view work orders
-    scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.VERTICAL,
-        command=work_order_table.yview
+    work_order_table = create_table(
+        work_order_window, columns, widths, 8,
+        ("Fault Description",)
     )
-
-    horizontal_scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.HORIZONTAL,
-        command=work_order_table.xview
-    )
-
-    work_order_table.configure(
-        yscrollcommand=scrollbar.set,
-        xscrollcommand=horizontal_scrollbar.set
-    )
-
-    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
-    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-    work_order_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-    # Maintaining the same row colours as the equipment table
-    work_order_table.tag_configure("evenrow", background="#FFFFFF")
-    work_order_table.tag_configure("oddrow", background="#C5D3E0")
 
     def load_work_orders():
         # Loading the latest saved work orders from the JSON file
-        with open("work_orders.json", "r") as file:
-            records = json.load(file)
-
+        records = load_data("work_orders.json")
         work_order_list.clear()
         work_order_list.extend(records)
         return records
@@ -841,10 +739,8 @@ def open_work_order_window():
         # Clearing the table to avoid displaying duplicate records
         for item in work_order_table.get_children():
             work_order_table.delete(item)
-
         for index, order in enumerate(records):
             row_tag = "evenrow" if index % 2 == 0 else "oddrow"
-
             work_order_table.insert("", tk.END, values=(
                 order["id"],
                 order["equipment_id"],
@@ -856,7 +752,6 @@ def open_work_order_window():
     def refresh_work_orders():
         # Refreshing the table with the latest saved work orders
         display_work_orders(load_work_orders())
-
     refresh_work_orders()
 
     # Keeping the work order buttons on the same row
@@ -866,25 +761,13 @@ def open_work_order_window():
     # Displaying only one work order form at a time
     form_container = tk.Frame(work_order_window)
     form_container.pack(fill=tk.X, padx=15, pady=5)
-
     create_frame = tk.Frame(form_container)
     search_frame = tk.Frame(form_container)
     update_frame = tk.Frame(form_container)
     delete_frame = tk.Frame(form_container)
-
-    active_form = None
-
-    def show_form(frame):
-        nonlocal active_form
-
-        if active_form is not None:
-            active_form.pack_forget()
-
-        if active_form == frame:
-            active_form = None
-        else:
-            frame.pack(pady=10)
-            active_form = frame
+    
+    # Making sure only one work order form is open at a time
+    show_form = create_form_switcher()
 
     def show_create_form():
         refresh_work_orders()
@@ -920,30 +803,9 @@ def open_work_order_window():
             font=("Arial", 10)
         ).pack(side=tk.LEFT, padx=4)
 
-    def add_field(frame, label, row):
-        # Creating reusable input fields with their labels
-        tk.Label(frame, text=label).grid(
-            row=row, column=0, padx=10, pady=6, sticky="e"
-        )
-        entry = tk.Entry(frame, width=35)
-        entry.grid(row=row, column=1, padx=10, pady=6)
-        return entry
-
-    def equipment_exists(equipment_id):
-        # Checking that the equipment is already registered
-        with open("equipment_data.json", "r") as file:
-            records = json.load(file)
-
-        return any(
-            equipment["id"].casefold() == equipment_id.casefold()
-            for equipment in records
-        )
-
     def linked_history_exists(work_order_id):
         # Checking if the work order has linked maintenance history
-        with open("maintenance_history.json", "r") as file:
-            records = json.load(file)
-
+        records = load_data("maintenance_history.json")
         return any(
             isinstance(history.get("work_order_id"), str)
             and history["work_order_id"].casefold() == work_order_id.casefold()
@@ -988,15 +850,10 @@ def open_work_order_window():
             return
 
         # Generating a new work order ID without repeating existing IDs
-        with open("id_counters.json", "r") as file:
-            counters = json.load(file)
-
+        counters = load_data("id_counters.json")
         orders = load_work_orders()
-        next_number = counters["last_work_order_id"] + 1
-        work_order_id = f"WO{next_number:03d}"
-
+        next_number, work_order_id = generate_id(counters, "last_work_order_id", "WO")
         existing_ids = {order["id"].casefold() for order in orders}
-
         while work_order_id.casefold() in existing_ids:
             next_number += 1
             work_order_id = f"WO{next_number:03d}"
@@ -1014,14 +871,9 @@ def open_work_order_window():
         counters["last_work_order_id"] = next_number
 
         # Saving the new work order and the last used ID number
-        with open("work_orders.json", "w") as file:
-            json.dump(orders, file, indent=4)
-
-        with open("id_counters.json", "w") as file:
-            json.dump(counters, file, indent=4)
-
+        save_data("work_orders.json", orders)
+        save_data("id_counters.json", counters)
         refresh_work_orders()
-
         messagebox.showinfo(
             "Success",
             f"Work Order {work_order_id} created successfully."
@@ -1042,7 +894,6 @@ def open_work_order_window():
         fault_entry.delete(0, tk.END)
         equipment_entry.delete(0, tk.END)
         priority_choice.set("")
-
         refresh_work_orders()
         show_form(create_frame)
 
@@ -1066,18 +917,15 @@ def open_work_order_window():
     def search_work_order_gui():
         # Allowing both uppercase and lowercase letters when searching for a work order
         search_id = search_entry.get().strip()
-
         if not search_id:
             messagebox.showwarning(
                 "Missing Information", "Enter a work order ID."
             )
             return
-
-        for order in load_work_orders():
-            if order["id"].casefold() == search_id.casefold():
-                display_work_orders([order])
-                return
-
+        order = find_record(load_work_orders(), search_id)
+        if order is not None:
+            display_work_orders([order])
+            return
         messagebox.showwarning(
             "Not Found", "Work order not found. Check the work order ID."
         )
@@ -1103,7 +951,6 @@ def open_work_order_window():
     # ---------------- UPDATE WORK ORDER ----------------
 
     update_id_entry = add_field(update_frame, "Work Order ID", 0)
-
     update_fields = {}
     update_labels = (
         ("fault_description", "Fault Description"),
@@ -1134,12 +981,10 @@ def open_work_order_window():
         width=32
     )
     update_status.grid(row=4, column=1, padx=10, pady=6)
-
     selected_work_order_id = None
 
     def find_work_order_to_update():
         nonlocal selected_work_order_id
-
         selected_work_order_id = None
         search_id = update_id_entry.get().strip()
 
@@ -1149,37 +994,35 @@ def open_work_order_window():
             )
             return
 
-        for order in load_work_orders():
-            if order["id"].casefold() == search_id.casefold():
+        order = find_record(load_work_orders(), search_id)
 
-                # Preventing changes to completed work orders with linked maintenance history
-                if (
-                    order["status"].casefold() == "completed"
-                    and linked_history_exists(order["id"])
-                ):
-                    messagebox.showwarning(
-                        "Update Not Allowed",
-                        "This completed work order has linked maintenance "
-                        "history and cannot be updated."
-                    )
-                    return
-
-                selected_work_order_id = order["id"]
-
-                for field, entry in update_fields.items():
-                    entry.delete(0, tk.END)
-                    entry.insert(0, order[field])
-
-                update_priority.set(order["priority"])
-                update_status.set(order["status"])
-                display_work_orders([order])
+        if order is not None:
+            # Preventing changes to completed work orders with linked maintenance history
+            if (
+                order["status"].casefold() == "completed"
+                and linked_history_exists(order["id"])
+            ):
+                messagebox.showwarning(
+                    "Update Not Allowed",
+                    "This completed work order has linked maintenance "
+                    "history and cannot be updated."
+                )
                 return
 
+            selected_work_order_id = order["id"]
+
+            for field, entry in update_fields.items():
+                entry.delete(0, tk.END)
+                entry.insert(0, order[field])
+
+            update_priority.set(order["priority"])
+            update_status.set(order["status"])
+            display_work_orders([order])
+            return
         messagebox.showwarning("Not Found", "Work order not found.")
 
     def save_work_order_update():
         nonlocal selected_work_order_id
-
         if selected_work_order_id is None:
             messagebox.showwarning(
                 "Missing Information", "Find a work order first."
@@ -1217,13 +1060,7 @@ def open_work_order_window():
             return
 
         orders = load_work_orders()
-        selected_order = None
-
-        for order in orders:
-            if order["id"].casefold() == selected_work_order_id.casefold():
-                selected_order = order
-                break
-
+        selected_order = find_record(orders, selected_work_order_id)
         if selected_order is None:
             messagebox.showwarning(
                 "Not Found", "This work order no longer exists."
@@ -1255,20 +1092,13 @@ def open_work_order_window():
             "priority": priority,
             "status": status
         })
-
         history_id = None
 
         # Automatically creating a maintenance history record when a work order is completed
         if completing_order and not linked_history_exists(selected_order["id"]):
-            with open("maintenance_history.json", "r") as file:
-                history_records = json.load(file)
-
-            with open("id_counters.json", "r") as file:
-                counters = json.load(file)
-
-            next_number = counters["last_history_id"] + 1
-            history_id = f"MH{next_number:03d}"
-
+            history_records = load_data("maintenance_history.json")
+            counters = load_data("id_counters.json")
+            next_number, history_id = generate_id(counters, "last_history_id", "MH")
             existing_ids = {
                 history["id"].casefold() for history in history_records
             }
@@ -1291,17 +1121,11 @@ def open_work_order_window():
             })
 
             counters["last_history_id"] = next_number
-
-            with open("maintenance_history.json", "w") as file:
-                json.dump(history_records, file, indent=4)
-
-            with open("id_counters.json", "w") as file:
-                json.dump(counters, file, indent=4)
+            save_data("maintenance_history.json", history_records)
+            save_data("id_counters.json", counters)
 
         # Saving the updated work order details to the JSON file
-        with open("work_orders.json", "w") as file:
-            json.dump(orders, file, indent=4)
-
+        save_data("work_orders.json", orders)
         refresh_work_orders()
         selected_work_order_id = None
 
@@ -1337,16 +1161,12 @@ def open_work_order_window():
     # Clearing the entered work order changes without saving
     def cancel_work_order_update():
         nonlocal selected_work_order_id
-
         selected_work_order_id = None
         update_id_entry.delete(0, tk.END)
-
         for entry in update_fields.values():
             entry.delete(0, tk.END)
-
         update_priority.set("")
         update_status.set("")
-
         refresh_work_orders()
         show_form(update_frame)
 
@@ -1370,7 +1190,6 @@ def open_work_order_window():
     def delete_work_order_gui():
         # Finding the work order that matches the entered ID
         delete_id = delete_id_entry.get().strip()
-
         if not delete_id:
             messagebox.showwarning(
                 "Missing Information", "Enter a work order ID."
@@ -1378,13 +1197,7 @@ def open_work_order_window():
             return
 
         orders = load_work_orders()
-        order_to_delete = None
-
-        for order in orders:
-            if order["id"].casefold() == delete_id.casefold():
-                order_to_delete = order
-                break
-
+        order_to_delete = find_record(orders, delete_id)
         if order_to_delete is None:
             messagebox.showwarning("Not Found", "Work order not found.")
             return
@@ -1408,13 +1221,9 @@ def open_work_order_window():
             return
 
         orders.remove(order_to_delete)
-
-        with open("work_orders.json", "w") as file:
-            json.dump(orders, file, indent=4)
-
+        save_data("work_orders.json", orders)
         refresh_work_orders()
         delete_id_entry.delete(0, tk.END)
-
         messagebox.showinfo(
             "Success", "Work order deleted successfully."
         )
@@ -1451,7 +1260,6 @@ def open_schedule_window():
     schedule_window = tk.Toplevel(root)
     schedule_window.title("Maintenance Scheduling")
     schedule_window.geometry("1000x650")
-
     tk.Label(
         schedule_window,
         text="Maintenance Scheduling",
@@ -1469,79 +1277,23 @@ def open_schedule_window():
         "Status"
     )
 
-    table_frame = tk.Frame(schedule_window)
-    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
-
-    schedule_table = ttk.Treeview(
-        table_frame,
-        columns=columns,
-        show="headings",
-        height=9
-    )
-
-    # Giving more space to the maintenance task description
     widths = (90, 90, 400, 120, 100, 120, 100)
 
-    for column, width in zip(columns, widths):
-        schedule_table.heading(column, text=column)
-
-        if column == "Maintenance Task":
-            alignment = "w"
-        else:
-            alignment = "center"
-
-        schedule_table.column(
-            column,
-            width=width,
-            anchor=alignment,
-            stretch=False
-        )
-
-    # Adding vertical and horizontal scrollbars to view maintenance schedules
-    scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.VERTICAL,
-        command=schedule_table.yview
+    schedule_table = create_table(
+        schedule_window, columns, widths, 9,
+        ("Maintenance Task",)
     )
-
-    horizontal_scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.HORIZONTAL,
-        command=schedule_table.xview
-    )
-
-    schedule_table.configure(
-        yscrollcommand=scrollbar.set,
-        xscrollcommand=horizontal_scrollbar.set
-    )
-
-    horizontal_scrollbar.pack(side=tk.BOTTOM, fill=tk.X)
-    scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-    schedule_table.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-
-    schedule_table.tag_configure("evenrow", background="#FFFFFF")
-    schedule_table.tag_configure("oddrow", background="#C5D3E0")
 
     # Loading and saving maintenance schedules using JSON files
     def load_schedules():
-        with open("maintenance_schedule.json", "r") as file:
-            return json.load(file)
+        return load_data("maintenance_schedule.json")
 
     def save_schedules(records):
-        with open("maintenance_schedule.json", "w") as file:
-            json.dump(records, file, indent=4)
+        save_data("maintenance_schedule.json", records)
 
     # Comparing the next maintenance date with today's date to determine its status
     def maintenance_status(next_date):
-        today = datetime.today().date()
-        due_date = datetime.strptime(next_date, "%Y-%m-%d").date()
-
-        if due_date < today:
-            return "Overdue"
-        elif due_date == today:
-            return "Due Today"
-        else:
-            return "Upcoming"
+        return check_maintenance_status(next_date)
 
     # Displaying saved maintenance schedules in the table
     def display_schedules(records):
@@ -1575,52 +1327,11 @@ def open_schedule_window():
 
     def refresh_schedules():
         display_schedules(load_schedules())
-
     refresh_schedules()
-
-    # Checking that the equipment is already registered
-    def equipment_exists(equipment_id):
-        with open("equipment_data.json", "r") as file:
-            equipment_records = json.load(file)
-
-        for equipment in equipment_records:
-            if equipment["id"].casefold() == equipment_id.casefold():
-                return True
-
-        return False
-
-    # Allowing the same six date formats as main.py
-    def validate_date(value):
-        date_formats = (
-            "%Y-%m-%d",
-            "%d-%m-%Y",
-            "%m-%d-%Y",
-            "%Y/%m/%d",
-            "%d/%m/%Y",
-            "%m/%d/%Y"
-        )
-
-        for date_format in date_formats:
-            try:
-                date = datetime.strptime(value, date_format)
-                return date.strftime("%Y-%m-%d")
-            except ValueError:
-                continue
-
-        return None
 
     # Calculating the next maintenance date based on the selected interval and unit
     def calculate_next_date(last_date, interval, unit):
-        date = datetime.strptime(last_date, "%Y-%m-%d")
-
-        if unit == "Days":
-            next_date = date + timedelta(days=interval)
-        elif unit == "Months":
-            next_date = date + relativedelta(months=interval)
-        else:
-            next_date = date + relativedelta(years=interval)
-
-        return next_date.strftime("%Y-%m-%d")
+        return calculate_next_maintenance_date(last_date, interval, unit)
 
     # Checking the entered maintenance details before saving
     def validate_schedule(task, date_text, interval_text, unit):
@@ -1633,7 +1344,6 @@ def open_schedule_window():
             return None
 
         last_date = validate_date(date_text)
-
         if last_date is None:
             messagebox.showwarning(
                 "Invalid Date",
@@ -1647,7 +1357,6 @@ def open_schedule_window():
 
             if interval <= 0:
                 raise ValueError
-
         except ValueError:
             messagebox.showwarning(
                 "Invalid Interval",
@@ -1655,7 +1364,6 @@ def open_schedule_window():
                 parent=schedule_window
             )
             return None
-
         if unit not in ("Days", "Months", "Years"):
             messagebox.showwarning(
                 "Invalid Unit",
@@ -1663,36 +1371,21 @@ def open_schedule_window():
                 parent=schedule_window
             )
             return None
-
         next_date = calculate_next_date(last_date, interval, unit)
-
         return last_date, interval, next_date
 
     # Creating a space for the buttons and maintenance schedule forms
     button_frame = tk.Frame(schedule_window)
     button_frame.pack(pady=10)
-
     form_container = tk.Frame(schedule_window)
     form_container.pack(fill=tk.X, padx=15, pady=5)
-
     create_frame = tk.Frame(form_container)
     search_frame = tk.Frame(form_container)
     update_frame = tk.Frame(form_container)
     delete_frame = tk.Frame(form_container)
-
-    active_form = None
-
-    def show_form(frame):
-        nonlocal active_form
-
-        if active_form is not None:
-            active_form.pack_forget()
-
-        if active_form == frame:
-            active_form = None
-        else:
-            frame.pack(pady=10)
-            active_form = frame
+        
+    # Making sure only one maintenance schedule form is open at a time
+    show_form = create_form_switcher()
 
     def show_create_form():
         refresh_schedules()
@@ -1709,14 +1402,12 @@ def open_schedule_window():
     def show_delete_form():
         refresh_schedules()
         show_form(delete_frame)
-
     actions = (
         ("Create Schedule", show_create_form),
         ("Search Schedule", show_search_form),
         ("Update Schedule", show_update_form),
         ("Delete Schedule", show_delete_form)
     )
-
     for label, action in actions:
         tk.Button(
             button_frame,
@@ -1725,18 +1416,6 @@ def open_schedule_window():
             width=19,
             font=("Arial", 10)
         ).pack(side=tk.LEFT, padx=5)
-
-    # Creating reusable input fields with their labels
-    def add_field(frame, label, row):
-        tk.Label(
-            frame,
-            text=label
-        ).grid(row=row, column=0, padx=10, pady=6, sticky="e")
-
-        entry = tk.Entry(frame, width=35)
-        entry.grid(row=row, column=1, padx=10, pady=6)
-
-        return entry
 
     # Providing a dropdown for selecting Days, Months or Years
     def add_unit_field(frame, row):
@@ -1751,7 +1430,6 @@ def open_schedule_window():
             state="readonly",
             width=32
         )
-
         choice.grid(row=row, column=1, padx=10, pady=6)
         return choice
 
@@ -1769,7 +1447,6 @@ def open_schedule_window():
         date_text = create_date.get().strip()
         interval_text = create_interval.get().strip()
         unit = create_unit.get().strip()
-
         if equipment_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -1777,7 +1454,6 @@ def open_schedule_window():
                 parent=schedule_window
             )
             return
-
         if not equipment_exists(equipment_id):
             messagebox.showwarning(
                 "Invalid Equipment",
@@ -1785,25 +1461,17 @@ def open_schedule_window():
                 parent=schedule_window
             )
             return
-
         validated = validate_schedule(
             task, date_text, interval_text, unit
         )
-
         if validated is None:
             return
-
         last_date, interval, next_date = validated
 
         # Generating a new maintenance schedule ID without repeating existing IDs
-        with open("id_counters.json", "r") as file:
-            counters = json.load(file)
-
+        counters = load_data("id_counters.json")
         schedules = load_schedules()
-
-        next_number = counters["last_schedule_id"] + 1
-        schedule_id = f"MS{next_number:03d}"
-
+        next_number, schedule_id = generate_id(counters, "last_schedule_id", "MS")
         existing_ids = {
             schedule["id"].casefold() for schedule in schedules
         }
@@ -1811,7 +1479,6 @@ def open_schedule_window():
         while schedule_id.casefold() in existing_ids:
             next_number += 1
             schedule_id = f"MS{next_number:03d}"
-
         new_schedule = {
             "id": schedule_id,
             "equipment_id": equipment_id,
@@ -1821,18 +1488,13 @@ def open_schedule_window():
             "interval_unit": unit,
             "next_maintenance_date": next_date
         }
-
         schedules.append(new_schedule)
         counters["last_schedule_id"] = next_number
 
         # Saving the maintenance schedule and the last used ID number
         save_schedules(schedules)
-
-        with open("id_counters.json", "w") as file:
-            json.dump(counters, file, indent=4)
-
+        save_data("id_counters.json", counters)
         refresh_schedules()
-
         messagebox.showinfo(
             "Success",
             f"Schedule {schedule_id} created successfully.\n"
@@ -1862,7 +1524,6 @@ def open_schedule_window():
             create_interval
         ):
             entry.delete(0, tk.END)
-
         create_unit.set("")
 
         # Displaying all saved schedules again and closing the form
@@ -1888,7 +1549,6 @@ def open_schedule_window():
 
     def search_schedule_gui():
         search_id = search_entry.get().strip()
-
         if search_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -1898,12 +1558,10 @@ def open_schedule_window():
             return
 
         schedules = load_schedules()
-
-        for schedule in schedules:
-            if schedule["id"].casefold() == search_id.casefold():
-                display_schedules([schedule])
-                return
-
+        schedule = find_record(schedules, search_id)
+        if schedule is not None:
+            display_schedules([schedule])
+            return
         messagebox.showwarning(
             "Not Found",
             "Maintenance schedule not found. Check the schedule ID.",
@@ -1935,7 +1593,6 @@ def open_schedule_window():
     update_date = add_field(update_frame, "Last Maintenance Date", 2)
     update_unit = add_unit_field(update_frame, 3)
     update_interval = add_field(update_frame, "Maintenance Interval", 4)
-
     selected_schedule_id = None
 
     def clear_update_form():
@@ -1947,10 +1604,8 @@ def open_schedule_window():
 
     def find_schedule_to_update():
         nonlocal selected_schedule_id
-
         selected_schedule_id = None
         schedule_id = update_id.get().strip()
-
         if schedule_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -1960,27 +1615,22 @@ def open_schedule_window():
             return
 
         schedules = load_schedules()
+        schedule = find_record(schedules, schedule_id)
+        if schedule is not None:
+            selected_schedule_id = schedule["id"]
 
-        for schedule in schedules:
-            if schedule["id"].casefold() == schedule_id.casefold():
-                selected_schedule_id = schedule["id"]
-
-                # Filling the input fields with the previously saved maintenance details
-                update_task.delete(0, tk.END)
-                update_task.insert(0, schedule["maintenance_task"])
-
-                update_date.delete(0, tk.END)
-                update_date.insert(0, schedule["last_maintenance_date"])
-
-                update_interval.delete(0, tk.END)
-                update_interval.insert(
-                    0, str(schedule["maintenance_interval"])
-                )
-
-                update_unit.set(schedule["interval_unit"])
-                display_schedules([schedule])
-                return
-
+            # Filling the input fields with the previously saved maintenance details
+            update_task.delete(0, tk.END)
+            update_task.insert(0, schedule["maintenance_task"])
+            update_date.delete(0, tk.END)
+            update_date.insert(0, schedule["last_maintenance_date"])
+            update_interval.delete(0, tk.END)
+            update_interval.insert(
+                0, str(schedule["maintenance_interval"])
+            )
+            update_unit.set(schedule["interval_unit"])
+            display_schedules([schedule])
+            return
         messagebox.showwarning(
             "Not Found",
             "Maintenance schedule not found.",
@@ -1989,7 +1639,6 @@ def open_schedule_window():
 
     def save_schedule_update():
         nonlocal selected_schedule_id
-
         if selected_schedule_id is None:
             messagebox.showwarning(
                 "Missing Information",
@@ -2002,24 +1651,15 @@ def open_schedule_window():
         date_text = update_date.get().strip()
         interval_text = update_interval.get().strip()
         unit = update_unit.get().strip()
-
         validated = validate_schedule(
             task, date_text, interval_text, unit
         )
 
         if validated is None:
             return
-
         last_date, interval, next_date = validated
-
         schedules = load_schedules()
-        selected_schedule = None
-
-        for schedule in schedules:
-            if schedule["id"].casefold() == selected_schedule_id.casefold():
-                selected_schedule = schedule
-                break
-
+        selected_schedule = find_record(schedules, selected_schedule_id)
         if selected_schedule is None:
             messagebox.showwarning(
                 "Not Found",
@@ -2035,13 +1675,10 @@ def open_schedule_window():
         selected_schedule["maintenance_interval"] = interval
         selected_schedule["interval_unit"] = unit
         selected_schedule["next_maintenance_date"] = next_date
-
         save_schedules(schedules)
         refresh_schedules()
-
         selected_schedule_id = None
         clear_update_form()
-
         messagebox.showinfo(
             "Success",
             "Maintenance schedule updated successfully.\n"
@@ -2090,7 +1727,6 @@ def open_schedule_window():
 
     def delete_schedule_gui():
         schedule_id = delete_id.get().strip()
-
         if schedule_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -2100,13 +1736,7 @@ def open_schedule_window():
             return
 
         schedules = load_schedules()
-        selected_schedule = None
-
-        for schedule in schedules:
-            if schedule["id"].casefold() == schedule_id.casefold():
-                selected_schedule = schedule
-                break
-
+        selected_schedule = find_record(schedules, schedule_id)
         if selected_schedule is None:
             messagebox.showwarning(
                 "Not Found",
@@ -2120,16 +1750,13 @@ def open_schedule_window():
             f"Are you sure you want to delete {selected_schedule['id']}?",
             parent=schedule_window
         )
-
         if not confirmation:
             return
 
         schedules.remove(selected_schedule)
         save_schedules(schedules)
         refresh_schedules()
-
         delete_id.delete(0, tk.END)
-
         messagebox.showinfo(
             "Success",
             "Maintenance schedule deleted successfully.",
@@ -2188,82 +1815,31 @@ def open_history_window():
         "Cost"
     )
 
-    table_frame = tk.Frame(history_window)
-    table_frame.pack(fill=tk.BOTH, padx=15, pady=10)
-
-    table = ttk.Treeview(
-        table_frame,
-        columns=columns,
-        show="headings",
-        height=9
-    )
-
-    # Giving more space to fault descriptions, work performed and parts replaced
     widths = (90, 90, 90, 110, 400, 600, 180, 60, 90)
 
-    for column, width in zip(columns, widths):
-        table.heading(column, text=column)
-
-        if column in ("Fault Description", "Work Performed", "Parts Replaced"):
-            alignment = "w"
-        else:
-            alignment = "center"
-
-        table.column(
-            column,
-            width=width,
-            anchor=alignment,
-            stretch=False
-        )
-
-    vertical_scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.VERTICAL,
-        command=table.yview
+    table = create_table(
+        history_window, columns, widths, 9,
+        ("Fault Description", "Work Performed", "Parts Replaced"),
+        use_grid=True
     )
-
-    horizontal_scrollbar = ttk.Scrollbar(
-        table_frame,
-        orient=tk.HORIZONTAL,
-        command=table.xview
-    )
-
-    table.configure(
-        yscrollcommand=vertical_scrollbar.set,
-        xscrollcommand=horizontal_scrollbar.set
-    )
-
-    table.grid(row=0, column=0, sticky="nsew")
-    vertical_scrollbar.grid(row=0, column=1, sticky="ns")
-    horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
-
-    table_frame.columnconfigure(0, weight=1)
-    table_frame.rowconfigure(0, weight=1)
-
-    table.tag_configure("evenrow", background="#FFFFFF")
-    table.tag_configure("oddrow", background="#C5D3E0")
 
     # Loading previously saved maintenance history records from the JSON file
     def load_history():
-        with open("maintenance_history.json", "r") as file:
-            return json.load(file)
+        return load_data("maintenance_history.json")
 
     # Saving maintenance history records to the JSON file
     def save_history(records):
-        with open("maintenance_history.json", "w") as file:
-            json.dump(records, file, indent=4)
+        save_data("maintenance_history.json", records)
 
     # Displaying maintenance history records in the table
     def display_history(records):
         for item in table.get_children():
             table.delete(item)
-
         for index, history in enumerate(records):
             row_tag = "evenrow" if index % 2 == 0 else "oddrow"
 
             # Displaying missing maintenance details as null
             work_order_id = history.get("work_order_id") or "null"
-
             currency = history.get("maintenance_cost_currency")
             cost = history.get("maintenance_cost")
 
@@ -2271,9 +1847,7 @@ def open_history_window():
                 cost_display = "null"
             else:
                 cost_display = str(cost)
-
             currency_display = currency or "null"
-
             table.insert(
                 "",
                 tk.END,
@@ -2292,39 +1866,7 @@ def open_history_window():
             )
     def refresh_history():
         display_history(load_history())
-
     refresh_history()
-
-    # Checking whether the equipment ID exists in the saved equipment records
-    def equipment_exists(equipment_id):
-        with open("equipment_data.json", "r") as file:
-            equipment_records = json.load(file)
-
-        for equipment in equipment_records:
-            if equipment["id"].casefold() == equipment_id.casefold():
-                return True
-
-        return False
-
-    # Allowing the same six date formats as main.py
-    def validate_date(date_text):
-        date_formats = (
-            "%Y-%m-%d",
-            "%d-%m-%Y",
-            "%m-%d-%Y",
-            "%Y/%m/%d",
-            "%d/%m/%Y",
-            "%m/%d/%Y"
-        )
-
-        for date_format in date_formats:
-            try:
-                date = datetime.strptime(date_text, date_format)
-                return date.strftime("%Y-%m-%d")
-            except ValueError:
-                continue
-
-        return None
 
     # Checking that the maintenance cost is a valid, finite and non-negative number
     def validate_cost(cost_text):
@@ -2333,9 +1875,7 @@ def open_history_window():
 
             if cost < 0 or not (-float("inf") < cost < float("inf")):
                 raise ValueError
-
             return cost
-
         except ValueError:
             messagebox.showwarning(
                 "Invalid Cost",
@@ -2347,27 +1887,14 @@ def open_history_window():
     # Creating a space for the action buttons and maintenance history forms
     button_frame = tk.Frame(history_window)
     button_frame.pack(pady=10)
-
     form_container = tk.Frame(history_window)
     form_container.pack(fill=tk.X, padx=15, pady=5)
-
     search_frame = tk.Frame(form_container)
     update_frame = tk.Frame(form_container)
     delete_frame = tk.Frame(form_container)
-
-    active_form = None
-
-    def show_form(frame):
-        nonlocal active_form
-
-        if active_form is not None:
-            active_form.pack_forget()
-
-        if active_form == frame:
-            active_form = None
-        else:
-            frame.pack(pady=10)
-            active_form = frame
+    
+    # Making sure only one maintenance history form is open at a time
+    show_form = create_form_switcher()
 
     def show_search_form():
         refresh_history()
@@ -2396,17 +1923,9 @@ def open_history_window():
             font=("Arial", 10)
         ).pack(side=tk.LEFT, padx=5)
 
-    # Creating reusable input fields with their labels
+    # Creating input fields for maintenance history with wider entry boxes
     def add_field(frame, label, row):
-        tk.Label(
-            frame,
-            text=label
-        ).grid(row=row, column=0, padx=10, pady=5, sticky="e")
-
-        entry = tk.Entry(frame, width=40)
-        entry.grid(row=row, column=1, padx=10, pady=5)
-
-        return entry
+        return create_input_field(frame, label, row, width=40, pady=5)
 
     # Providing a dropdown for selecting GBP, USD or NGN
     def add_currency_field(frame, row):
@@ -2421,7 +1940,6 @@ def open_history_window():
             state="readonly",
             width=37
         )
-
         currency.grid(row=row, column=1, padx=10, pady=5)
         return currency
 
@@ -2431,7 +1949,6 @@ def open_history_window():
 
     def search_history_gui():
         history_id = search_entry.get().strip()
-
         if history_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -2441,12 +1958,10 @@ def open_history_window():
             return
 
         records = load_history()
-
-        for history in records:
-            if history["id"].casefold() == history_id.casefold():
-                display_history([history])
-                return
-
+        history = find_record(records, history_id)
+        if history is not None:
+            display_history([history])
+            return
         messagebox.showwarning(
             "Not Found",
             "Maintenance history not found. Check the history ID.",
@@ -2480,7 +1995,6 @@ def open_history_window():
     update_parts = add_field(update_frame, "Parts Replaced", 4)
     update_currency = add_currency_field(update_frame, 5)
     update_cost = add_field(update_frame, "Maintenance Cost", 6)
-
     selected_history_id = None
 
     def clear_update_form():
@@ -2493,15 +2007,12 @@ def open_history_window():
             update_cost
         ):
             entry.delete(0, tk.END)
-
         update_currency.set("")
 
     def find_history_to_update():
         nonlocal selected_history_id
-
         selected_history_id = None
         history_id = update_id.get().strip()
-
         if history_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -2511,35 +2022,29 @@ def open_history_window():
             return
 
         records = load_history()
+        history = find_record(records, history_id)
+        if history is not None:
+            selected_history_id = history["id"]
 
-        for history in records:
-            if history["id"].casefold() == history_id.casefold():
-                selected_history_id = history["id"]
+            # Filling the update form with the previously saved maintenance history details
+            fields = (
+                (update_date, history["maintenance_date"]),
+                (update_fault, history.get("fault_description", "")),
+                (update_work, history.get("work_performed", "")),
+                (update_parts, history.get("parts_replaced", ""))
+            )
 
-                # Filling the update form with the previously saved maintenance history details
-                fields = (
-                    (update_date, history["maintenance_date"]),
-                    (update_fault, history.get("fault_description", "")),
-                    (update_work, history.get("work_performed", "")),
-                    (update_parts, history.get("parts_replaced", ""))
-                )
-
-                for entry, value in fields:
-                    entry.delete(0, tk.END)
-                    entry.insert(0, value or "")
-
-                currency = history.get("maintenance_cost_currency")
-                update_currency.set(currency or "")
-
-                cost = history.get("maintenance_cost")
-                update_cost.delete(0, tk.END)
-
-                if cost is not None:
-                    update_cost.insert(0, str(cost))
-
-                display_history([history])
-                return
-
+            for entry, value in fields:
+                entry.delete(0, tk.END)
+                entry.insert(0, value or "")
+            currency = history.get("maintenance_cost_currency")
+            update_currency.set(currency or "")
+            cost = history.get("maintenance_cost")
+            update_cost.delete(0, tk.END)
+            if cost is not None:
+                update_cost.insert(0, str(cost))
+            display_history([history])
+            return
         messagebox.showwarning(
             "Not Found",
             "Maintenance history not found.",
@@ -2548,7 +2053,6 @@ def open_history_window():
 
     def save_history_update():
         nonlocal selected_history_id
-
         if selected_history_id is None:
             messagebox.showwarning(
                 "Missing Information",
@@ -2563,9 +2067,7 @@ def open_history_window():
         parts_replaced = update_parts.get().strip()
         currency = update_currency.get().strip()
         cost_text = update_cost.get().strip()
-
         maintenance_date = validate_date(date_text)
-
         if maintenance_date is None:
             messagebox.showwarning(
                 "Invalid Date",
@@ -2577,13 +2079,7 @@ def open_history_window():
         # Checking the existing maintenance history before updating its details
         # Allowing automatically created records to contain incomplete details
         records = load_history()
-        selected_history = None
-
-        for history in records:
-            if history["id"].casefold() == selected_history_id.casefold():
-                selected_history = history
-                break
-
+        selected_history = find_record(records, selected_history_id)
         if selected_history is None:
             messagebox.showwarning(
                 "Not Found",
@@ -2595,7 +2091,6 @@ def open_history_window():
 
         # Preventing an existing work description from being replaced with an empty value
         original_work = selected_history.get("work_performed", "")
-
         if work_performed == "" and original_work:
             messagebox.showwarning(
                 "Missing Information",
@@ -2625,10 +2120,8 @@ def open_history_window():
                 return
 
             maintenance_cost = validate_cost(cost_text)
-
             if maintenance_cost is None:
                 return
-
         if currency and currency not in ("GBP", "USD", "NGN"):
             messagebox.showwarning(
                 "Invalid Currency",
@@ -2644,13 +2137,10 @@ def open_history_window():
         selected_history["parts_replaced"] = parts_replaced
         selected_history["maintenance_cost_currency"] = currency or None
         selected_history["maintenance_cost"] = maintenance_cost
-
         save_history(records)
         refresh_history()
-
         selected_history_id = None
         clear_update_form()
-
         messagebox.showinfo(
             "Success",
             "Maintenance history updated successfully!",
@@ -2667,7 +2157,6 @@ def open_history_window():
         # Displaying all maintenance history records again and closing the update form
         refresh_history()
         show_form(update_frame)
-
         messagebox.showinfo(
             "Update Canceled",
             "Update canceled. No changes were saved.",
@@ -2698,7 +2187,6 @@ def open_history_window():
 
     def delete_history_gui():
         history_id = delete_id.get().strip()
-
         if history_id == "":
             messagebox.showwarning(
                 "Missing Information",
@@ -2708,13 +2196,7 @@ def open_history_window():
             return
 
         records = load_history()
-        selected_history = None
-
-        for history in records:
-            if history["id"].casefold() == history_id.casefold():
-                selected_history = history
-                break
-
+        selected_history = find_record(records, history_id)
         if selected_history is None:
             messagebox.showwarning(
                 "Not Found",
@@ -2725,21 +2207,17 @@ def open_history_window():
 
         # Preventing deletion of maintenance history linked to completed work orders
         work_order_id = selected_history.get("work_order_id")
-
         if work_order_id and str(work_order_id).lower() != "null":
-            with open("work_orders.json", "r") as file:
-                work_orders = json.load(file)
-
-            for work_order in work_orders:
-                if work_order["id"].casefold() == work_order_id.casefold():
-                    if work_order["status"].casefold() == "completed":
-                        messagebox.showwarning(
-                            "Deletion Not Allowed",
-                            "This maintenance history cannot be deleted "
-                            "because it is linked to a completed work order.",
-                            parent=history_window
-                        )
-                        return
+            work_orders = load_data("work_orders.json")
+            work_order = find_record(work_orders, work_order_id)
+            if work_order is not None and work_order["status"].casefold() == "completed":
+                messagebox.showwarning(
+                    "Deletion Not Allowed",
+                    "This maintenance history cannot be deleted "
+                    "because it is linked to a completed work order.",
+                    parent=history_window
+                )
+                return
 
         # Asking the user to confirm before deleting the maintenance history record
         confirmation = messagebox.askyesno(
@@ -2747,16 +2225,13 @@ def open_history_window():
             f"Are you sure you want to delete {selected_history['id']}?",
             parent=history_window
         )
-
         if not confirmation:
             return
 
         records.remove(selected_history)
         save_history(records)
         refresh_history()
-
         delete_id.delete(0, tk.END)
-
         messagebox.showinfo(
             "Success",
             "Maintenance history deleted successfully!",
@@ -2834,13 +2309,11 @@ def draw_icon(parent, symbol, colour="#315B7D", size=40):
     # Adjusting the icon and canvas size
     canvas.scale("all", 0, 0, size / 40, size / 40)
     canvas.configure(width=size, height=size)
-
     return canvas
 
 # Creating the main dashboard header
 header = tk.Frame(root, bg="#223D56")
 header.pack(fill=tk.X)
-
 draw_icon(header, "gear", "white", 48).pack(pady=(15, 0))
 
 tk.Label(
@@ -2858,8 +2331,9 @@ tk.Label(
     bg="#F1F5F9", fg="#223D56"
 ).pack(pady=15)
 
+# Keeping the dashboard cards centred when the window size changes
 dashboard = tk.Frame(root, bg="#F1F5F9")
-dashboard.pack()
+dashboard.pack(expand=True)
 
 # Linking each management section to its existing function
 actions = (
@@ -2884,7 +2358,6 @@ for index, (symbol, name, description, action) in enumerate(actions):
     )
     card.grid(row=index // 2, column=index % 2, padx=10, pady=8)
     card.pack_propagate(False)
-
     draw_icon(card, symbol).pack(pady=(10, 3))
 
     tk.Label(
@@ -2902,7 +2375,6 @@ for index, (symbol, name, description, action) in enumerate(actions):
         widget.bind("<Button-1>", lambda event, func=action: func())
         widget.bind("<Enter>", lambda event, frame=card: change_card_colour(frame, "#E2E8F0"))
         widget.bind("<Leave>", lambda event, frame=card: change_card_colour(frame, "white"))
-
     card.bind("<Return>", lambda event, func=action: func())
     card.bind("<space>", lambda event, func=action: func())
 
