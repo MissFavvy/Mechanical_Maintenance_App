@@ -61,5 +61,14 @@
         "temperature": 65.0,
         "vibration": 3.2,
         "operating_hours": 1200.0
+    },
+    {
+        "id": "EQ019",
+        "name": "Industrial Hydraulic Pump",
+        "type": "Pump",
+        "location": "Hydraulic Power Unit",
+        "temperature": 65.0,
+        "vibration": 3.2,
+        "operating_hours": 1200.0
     }
 ]

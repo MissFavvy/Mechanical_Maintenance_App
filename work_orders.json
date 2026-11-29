@@ -38,7 +38,7 @@
         "id": "WO006",
         "fault_description": "Diesel generator battery fails to retain charge",
         "equipment_id": "EQ013",
-        "priority": "High",
+        "priority": "Medium",
         "status": "Pending"
     },
     {
@@ -47,5 +47,26 @@
         "equipment_id": "EQ015",
         "priority": "Medium",
         "status": "In Progress"
+    },
+    {
+        "id": "WO008",
+        "fault_description": "Test inspection of pump bearings",
+        "equipment_id": "EQ009",
+        "priority": "Low",
+        "status": "Completed"
+    },
+    {
+        "id": "WO009",
+        "fault_description": "Hydraulic fluid leakage",
+        "equipment_id": "EQ019",
+        "priority": "High",
+        "status": "Completed"
+    },
+    {
+        "id": "WO012",
+        "fault_description": "Hydraulic pressure inspection",
+        "equipment_id": "EQ019",
+        "priority": "High",
+        "status": "Completed"
     }
 ]

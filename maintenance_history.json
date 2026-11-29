@@ -53,5 +53,38 @@
         "fault_description": "Pump vibration exceeds normal operating range",
         "maintenance_cost_currency": "GBP",
         "maintenance_cost": 95.0
+    },
+    {
+        "id": "MH010",
+        "work_order_id": "WO008",
+        "equipment_id": "EQ009",
+        "maintenance_date": "2026-11-28",
+        "work_performed": "Inspected pump bearings and replaced worn bearing",
+        "parts_replaced": "Pump bearing",
+        "fault_description": "Test inspection of pump bearings",
+        "maintenance_cost_currency": "GBP",
+        "maintenance_cost": 150.0
+    },
+    {
+        "id": "MH011",
+        "work_order_id": "WO009",
+        "equipment_id": "EQ019",
+        "maintenance_date": "2026-11-29",
+        "work_performed": "Inspected hydraulic pump seals",
+        "parts_replaced": "Hydraulic seal",
+        "fault_description": "Hydraulic fluid leakage",
+        "maintenance_cost_currency": "GBP",
+        "maintenance_cost": 85.0
+    },
+    {
+        "id": "MH012",
+        "work_order_id": "WO012",
+        "equipment_id": "EQ019",
+        "maintenance_date": "2026-11-29",
+        "work_performed": "",
+        "parts_replaced": "",
+        "fault_description": "Hydraulic pressure inspection",
+        "maintenance_cost_currency": null,
+        "maintenance_cost": null
     }
 ]

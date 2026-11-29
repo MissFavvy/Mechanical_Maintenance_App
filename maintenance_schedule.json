@@ -79,5 +79,14 @@
         "maintenance_interval": 30,
         "interval_unit": "Days",
         "next_maintenance_date": "2026-11-26"
+    },
+    {
+        "id": "MS012",
+        "equipment_id": "EQ019",
+        "maintenance_task": "Inspect hydraulic fluid and seals",
+        "last_maintenance_date": "2026-11-29",
+        "maintenance_interval": 1,
+        "interval_unit": "Months",
+        "next_maintenance_date": "2026-12-29"
     }
 ]
