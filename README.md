@@ -6,100 +6,78 @@ The Mechanical Maintenance Management System is a Python application developed t
 
 The project was developed as part of the CSC-44102 Foundations of Programming and Software Engineering module at Keele University.
 
-The application has two versions:
+The application provides two versions:
 
 - Command-Line Interface (CLI)
 - Graphical User Interface (GUI) using Tkinter
 
-Both versions use JSON files to store and retrieve maintenance records.
-
-## Project Aims
-
-The project aims to:
-
-- Provide a central system for managing equipment records.
-- Record equipment faults and track maintenance work orders.
-- Schedule preventive maintenance and identify overdue maintenance tasks.
-- Maintain records of completed repairs, replaced parts and maintenance costs.
-- Provide both text-based and graphical interfaces for managing maintenance activities.
-- Retain saved records after closing and restarting the application.
+Both versions use the same JSON files and share common functions through the maintenance_core.py module.
 
 ## Application Features
 
 ### 1. Equipment Management
 
-- Register new equipment with automatically generated equipment IDs.
-- View, search, update and delete equipment records.
+- Register, view, search, update and delete equipment records.
+- Automatically generate equipment IDs.
 - Record equipment name, type, location, temperature, vibration and operating hours.
-- Prevent the deletion of equipment with linked maintenance records.
+- Allow unavailable equipment readings to remain empty.
+- Prevent deletion of equipment with linked maintenance records.
 
 ### 2. Maintenance Work Orders
 
 - Create work orders for registered equipment.
 - Record equipment faults and assign priority levels.
-- Track work order status as Pending, In Progress or Completed.
+- Track status as Pending, In Progress or Completed.
 - View, search, update and delete work orders.
-- Automatically create a maintenance history record when a work order is completed.
-- Prevent completed work orders with linked maintenance history from being updated or deleted.
+- Automatically create maintenance history when a work order is completed.
+- Protect completed work orders with linked maintenance history from updates and deletion.
 
 ### 3. Preventive Maintenance Scheduling
 
-- Create maintenance schedules for registered equipment.
+- Create, view, search, update and delete maintenance schedules.
 - Set maintenance intervals in days, months or years.
 - Automatically calculate the next maintenance date.
 - Identify maintenance tasks as Upcoming, Due Today or Overdue.
-- View, search, update and delete maintenance schedules.
 
 ### 4. Maintenance History
 
-- View and search completed maintenance records.
+- View, search and update maintenance records.
 - Record maintenance dates, faults, work performed and parts replaced.
 - Record maintenance costs in GBP, USD or NGN.
-- Update maintenance history records.
+- Delete maintenance history records where permitted.
 - Protect records linked to completed work orders from deletion.
 
 ### 5. Data Storage and Input Validation
 
-- Automatically save records in JSON files.
+- Automatically save confirmed changes to JSON files.
 - Retain records after restarting the application.
-- Generate unique IDs for each record.
-- Validate user inputs.
-- Allow users to cancel operations without saving unwanted changes.
+- Generate unique record IDs.
+- Support case-insensitive ID searches.
+- Validate required fields, numerical inputs, dates and available options.
+- Allow cancellation without saving unwanted changes.
 
 ## Technologies and Libraries Used
 
-### Programming Language
-
-- Python – Used to develop both the command-line and graphical versions of the application.
-
-### Python Libraries
-
-- JSON – Used to store, load and update maintenance records.
-- Tkinter – Used to develop the graphical user interface.
-- ttk – Used to create GUI tables, buttons and selection fields.
-- messagebox – Used to display confirmation, success and error messages.
-- datetime – Used to handle maintenance dates.
-- timedelta – Used to calculate maintenance intervals in days.
-- python-dateutil – Used to calculate maintenance intervals in months and years.
-
-### Development Tools
-
-- Visual Studio Code – Used for writing, editing and testing the application.
-- Git – Used for version control and tracking changes during development.
-- GitHub – Used to store and manage the project repository.
+- Python - Application development.
+- json - Data storage and retrieval.
+- tkinter, ttk and messagebox - Graphical interface and user interaction.
+- datetime and timedelta - Date handling and maintenance calculations.
+- python-dateutil - Monthly and yearly maintenance intervals.
+- Visual Studio Code - Development and testing.
+- Git and GitHub - Version control and repository management.
 
 ## Installation Requirements
 
-Before running the application, ensure that the following are available:
+Ensure the following are available:
 
 - Python 3
-- pip (Python package installer)
+- pip
 - Tkinter
 - Git (if cloning the repository)
 
-### Step 1: Clone the Repository
+Tkinter is included with most standard Python installations.
 
-Open a terminal and run:
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/MissFavvy/Mechanical_Maintenance_App.git
@@ -117,21 +95,19 @@ cd Mechanical_Maintenance_App
 python -m pip install -r requirements.txt
 ```
 
-For Windows users using the Python launcher:
+Alternatively, on Windows:
 
 ```bash
 py -m pip install -r requirements.txt
 ```
 
-The requirements.txt file contains the external library (python-dateutil) required for maintenance date calculations.
+The requirements.txt file contains python-dateutil, which is required for maintenance date calculations.
 
 ## Running the Application
 
-Ensure that the terminal is open in the project directory before running either version of the application.
+Run the following commands from the project directory.
 
 ### Command-Line Interface (CLI)
-
-To launch the text-based version, run:
 
 ```bash
 python main.py
@@ -143,13 +119,11 @@ Alternatively, on Windows:
 py main.py
 ```
 
-The application displays a numbered menu containing the equipment management, maintenance work orders, preventive maintenance scheduling and maintenance history options.
+The CLI displays a numbered menu containing 20 options. Enter the number corresponding to the required operation.
 
-Enter the number corresponding to the required operation. Select option 20 to exit the application.
+Type cancel during an operation to cancel unwanted changes. Select option 20 to exit.
 
 ### Graphical User Interface (GUI)
-
-To launch the graphical version, run:
 
 ```bash
 python gui.py
@@ -161,16 +135,16 @@ Alternatively, on Windows:
 py gui.py
 ```
 
-The main window provides access to four sections:
+The dashboard provides access to four sections:
 
 - Equipment Management
 - Maintenance Work Orders
 - Preventive Maintenance Scheduling
 - Maintenance History
 
-Users can navigate through the application using buttons, input fields, selection menus and tables.
+Users interact with the application through buttons, input fields, selection menus and tables.
 
-Both versions use the same JSON files, allowing saved records to be accessed from either interface.
+Run one version at a time to avoid conflicting changes to the shared JSON files.
 
 ## Project File Structure
 
@@ -179,6 +153,7 @@ Mechanical_Maintenance_App/
 │
 ├── main.py
 ├── gui.py
+├── maintenance_core.py
 ├── equipment_data.json
 ├── work_orders.json
 ├── maintenance_schedule.json
@@ -191,35 +166,46 @@ Mechanical_Maintenance_App/
 
 | File | Description |
 | --- | --- |
-| main.py | Contains the command-line version of the application. |
-| gui.py | Contains the graphical version of the application. |
-| equipment_data.json | Stores registered equipment details. |
-| work_orders.json | Stores maintenance work orders, faults, priorities and statuses. |
-| maintenance_schedule.json | Stores preventive maintenance schedules and maintenance dates. |
-| maintenance_history.json | Stores maintenance history, repairs, replaced parts and costs. |
-| id_counters.json | Keeps track of the last generated IDs for each record type. |
-| requirements.txt | Lists the external Python dependency required to run the application. |
-| .gitignore | Excludes unnecessary Python cache files from version control. |
-| README.md | Provides project documentation and instructions for running the application. |
+| main.py | Command-line interface. |
+| gui.py | Graphical user interface. |
+| maintenance_core.py | Shared functions for data storage, record searches, ID generation and maintenance date calculations. |
+| equipment_data.json | Registered equipment records. |
+| work_orders.json | Maintenance work orders. |
+| maintenance_schedule.json | Preventive maintenance schedules. |
+| maintenance_history.json | Completed maintenance records and costs. |
+| id_counters.json | Tracks generated record IDs. |
+| requirements.txt | External Python dependency. |
+| .gitignore | Excludes specified unnecessary files from version control. |
+| README.md | Project documentation. |
 
 ## Data Storage
 
-The application uses JSON files for persistent data storage.
-
-Both the CLI and GUI versions access the same JSON files. Records are saved when users confirm additions, updates or permitted deletions.
-
-Previously saved records are loaded when the application is restarted.
+Both interfaces access the same JSON files. Confirmed changes are saved and retrieved when the application restarts.
 
 The id_counters.json file keeps track of generated IDs to prevent duplicate IDs and the reuse of deleted record IDs.
 
+## Testing
+
+Both versions were manually tested for functionality, input validation, record protection, data persistence and compatibility between interfaces.
+
+All three Python files passed the compilation check:
+
+```bash
+python -m py_compile main.py gui.py maintenance_core.py
+```
+
+An automated test suite was not implemented.
+
+## Version Control
+
+Git and GitHub were used throughout development to track changes. Separate branches and pull requests were used for application development, GUI improvements and shared core refactoring.
+
 ## Sample Data Disclaimer
 
-The equipment types used in this application reflect equipment commonly found in industrial environments.
+The equipment types reflect those commonly found in industrial environments. However, all equipment details, operating readings, maintenance records and costs are fictional and were created for development, testing and demonstration purposes.
 
-However, the equipment details, operating readings, maintenance work orders, schedules, maintenance history and costs are fictional records created for application development, testing and demonstration purposes.
-
-The data was not obtained from any company and does not contain confidential company information.
+The data was not obtained from any company and contains no confidential company information.
 
 ## GenAI Acknowledgement
 
-I acknowledge the use of ChatGPT (GPT-6.2, OpenAI, https://chatgpt.com/) to assist with writing and structuring this README and providing guidance on Git and GitHub.
+I acknowledge the use of ChatGPT (GPT-6.2, OpenAI, https://chatgpt.com/) to assist with writing, updating and structuring this README and providing guidance on Git and GitHub.
