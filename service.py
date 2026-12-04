@@ -62,7 +62,7 @@ def get_equipment_details(id:int):
     try:
         equipment = Equipment_record.objects.get(pk = id)
     except Equipment_record.DoesNotExist:
-        return f"Equipment Record with {id} not found"
+        return f"Equipment Record with id {id} not found"
 
     return {
         "name": equipment.name,
