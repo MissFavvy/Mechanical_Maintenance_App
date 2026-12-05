@@ -4,7 +4,10 @@ import django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-from service import list_equipments,add_equipment, update_equipment,get_equipment_details, delete_equipment 
+from service import list_equipments,add_equipment, update_equipment,get_equipment_details, delete_equipment
+from service import create_work_order,update_work_order, list_work_orders, get_work_order_details, delete_work_order
+from service import create_maintenance_schedule, update_maintenance_schedule, list_maintenance_schedules, get_maintenance_schedule_details, delete_maintenance_schedule 
+from service import create_maintenance_history, update_maintenance_history, list_maintenance_histories, get_maintenance_history_details, delete_maintenance_history
 
 
 general_loop = True
@@ -147,11 +150,317 @@ while general_loop == True:
             elif selection == 6:
                 equipment_loop = False
                 break
+
+            else:
+                print("Invalid selection. Please try again.")
             
             # for equipment in list_equipments():
             #     print(equipment)
                 
+        elif option == 2:
+            print("""
+            Work Order Management
+            1) Create Work Order
+            2) Update Work Order
+            3) List Work Orders
+            4) Get Work Order Details
+            5) Delete Work Order
+            6) Back to Main Menu
+            """)
+            
+            selection = int(input("""Insert Option e.g 1 : """))
+            print(30 * "-")
 
+            if selection == 1:
+                equipment_id = int(input("Enter Equipment ID: "))
+                fault_description = input("Enter Fault Description: ")
+                priority = input("Enter Priority (high, medium, low): ")
+                status = input("Enter Status (pending, in progress, completed): ")
+
+                result = create_work_order(equipment_id, fault_description, priority, status)
+                print(result)
+
+            elif selection == 2:
+                work_order_id = int(input("Enter Work Order ID: "))
+                fetched_work_order = get_work_order_details(work_order_id)
+                if isinstance(fetched_work_order, str):
+                    print(fetched_work_order)
+                else:
+                    fault_description = input(f"Enter Fault Description [{fetched_work_order['fault_description']}]: ")
+                    if fault_description == "":
+                        fault_description = None
+                    else:
+                        fault_description = fault_description.strip()
+
+                    priority = input(f"Enter Priority [{fetched_work_order['priority']}]: ")
+                    if priority == "":
+                        priority = None
+                    else:
+                        priority = priority.strip()
+
+                    status = input(f"Enter Status [{fetched_work_order['status']}]: ")
+                    if status == "":
+                        status = None
+                    else:
+                        status = status.strip()
+
+                    result = update_work_order(
+                        work_order_id,
+                        fault_description=fault_description if fault_description else None,
+                        priority=priority if priority else None,
+                        status=status if status else None
+                    )
+
+                    if result.status == "completed":
+                        # create a maintenance history
+                        maintenance_history = create_maintenance_history(
+                            work_order_id=work_order_id,
+                            maintenance_date=fetched_work_order['last_updated'],  # Assuming you have a last_updated field
+                            work_performed=fetched_work_order['fault_description'],  # You might want to adjust this
+                            parts_replaced="",  # You can modify this as needed
+                            cost=0.0,  # You can modify this as needed
+                            currency="USD"  # You can modify this as needed
+                        )
+                        print(f"Maintenance history created: {maintenance_history}")
+                        
+                    print(result)
+
+            elif selection == 3:
+                for work_order in list_work_orders():
+                    print(work_order)
+
+            elif selection == 4:
+                work_order_id = int(input("Enter Work Order ID: "))
+                fetched_work_order = get_work_order_details(work_order_id)
+                if isinstance(fetched_work_order, str):
+                    print(fetched_work_order)
+                else:
+                    print(30 * "-")
+                    print(f"Equipment ID: {fetched_work_order['equipment']}")
+                    print(f"Fault Description: {fetched_work_order['fault_description']}")
+                    print(f"Priority: {fetched_work_order['priority']}")
+                    print(f"Status: {fetched_work_order['status']}")
+
+            elif selection == 5:
+                work_order_id = int(input("Enter Work Order ID: "))
+                result = delete_work_order(work_order_id)
+                print(result)
+
+            elif selection == 6:
+                equipment_loop = False
+                break
+
+            else:
+                print("Invalid selection. Please try again.")
+
+        elif option == 3:
+            print("""
+            Maintenance Scheduling Management
+            1) Create Maintenance Schedule
+            2) Update Maintenance Schedule
+            3) List Maintenance Schedules
+            4) Get Maintenance Schedule Details
+            5) Delete Maintenance Schedule
+            6) Back to Main Menu
+            """)
+            
+            selection = int(input("""Insert Option e.g 1 : """))
+            print(30 * "-")
+
+            if selection == 1:
+                equipment_id = int(input("Enter Equipment ID: "))
+                next_maintenance_date = input("Enter Next Maintenance Date (YYYY-MM-DD): ")
+                last_maintenance_date = input("Enter Last Maintenance Date (YYYY-MM-DD): ")
+                interval = int(input("Enter Interval: "))
+                interval_unit = input("Enter Interval Unit (days, weeks, months, years): ")
+                description = input("Enter Description: ")
+                status = input("Enter Status (pending, in_progress, completed): ")
+
+                result = create_maintenance_schedule(
+                    equipment_id,
+                    next_maintenance_date,
+                    last_maintenance_date,
+                    interval,
+                    interval_unit,
+                    description,
+                    status
+                )
+                print(result)
+
+            elif selection == 2:
+                schedule_id = int(input("Enter Maintenance Schedule ID: "))
+                fetched_schedule = get_maintenance_schedule_details(schedule_id)
+                if isinstance(fetched_schedule, str):
+                    print(fetched_schedule)
+                else:
+                    next_maintenance_date = input(f"Enter Next Maintenance Date [{fetched_schedule['next_maintenance_date']}]: ")
+                    if next_maintenance_date == "":
+                        next_maintenance_date = None
+                    else:
+                        next_maintenance_date = next_maintenance_date.strip()
+
+                    last_maintenance_date = input(f"Enter Last Maintenance Date [{fetched_schedule['last_maintenance_date']}]: ")
+                    if last_maintenance_date == "":
+                        last_maintenance_date = None
+                    else:
+                        last_maintenance_date = last_maintenance_date.strip()
+
+                    interval = input(f"Enter Interval [{fetched_schedule['interval']}]: ")
+                    if interval == "":
+                        interval = None
+                    else:
+                        interval = int(interval)
+
+                    interval_unit = input(f"Enter Interval Unit [{fetched_schedule['interval_unit']}]: ")
+                    if interval_unit == "":
+                        interval_unit = None
+                    else:
+                        interval_unit = interval_unit.strip()
+
+                    description = input(f"Enter Description [{fetched_schedule['description']}]: ")
+                    if description == "":
+                        description = None
+                    else:
+                        description = description.strip()
+
+                    status = input(f"Enter Status [{fetched_schedule['status']}]: ")
+                    if status == "":
+                        status = None
+                    else:
+                        status = status.strip()
+
+                    result = update_maintenance_schedule(
+                        schedule_id,
+                        next_maintenance_date=next_maintenance_date if next_maintenance_date else None,
+                        last_maintenance_date=last_maintenance_date if last_maintenance_date else None,
+                        interval=interval if interval else None,
+                        interval_unit=interval_unit if interval_unit else None,
+                        description=description if description else None,
+                        status=status if status else None
+                    )
+                    print(result)
+
+            elif selection == 3:
+                for schedule in list_maintenance_schedules():
+                    print(schedule)
+
+            elif selection == 4:
+                schedule_id = int(input("Enter Maintenance Schedule ID: "))
+                fetched_schedule = get_maintenance_schedule_details(schedule_id)
+                if isinstance(fetched_schedule, str):
+                    print(fetched_schedule)
+                else:
+                    print(30 * "-")
+                    print(f"Equipment ID: {fetched_schedule['equipment']}")
+                    print(f"Next Maintenance Date: {fetched_schedule['next_maintenance_date']}")
+                    print(f"Last Maintenance Date: {fetched_schedule['last_maintenance_date']}")
+                    print(f"Interval: {fetched_schedule['interval']}")
+                    print(f"Interval Unit: {fetched_schedule['interval_unit']}")
+                    print(f"Description: {fetched_schedule['description']}")
+                    print(f"Status: {fetched_schedule['status']}")
+
+            elif selection == 5:
+                schedule_id = int(input("Enter Maintenance Schedule ID: "))
+                result = delete_maintenance_schedule(schedule_id)
+                print(result)
+
+            elif selection == 6:
+                equipment_loop = False
+                break
+
+            else:
+                print("Invalid selection. Please try again.")
+
+
+        elif option == 4:
+            print("""
+            Maintenance History Management
+        
+            1) Update Maintenance History
+            2) List Maintenance Histories
+            3) Get Maintenance History Details
+            4) Delete Maintenance History
+            5) Back to Main Menu
+            """)
+            
+            selection = int(input("""Insert Option e.g 1 : """))
+            print(30 * "-")
+
+            if selection == 1:
+                history_id = int(input("Enter Maintenance History ID: "))
+                fetched_history = get_maintenance_history_details(history_id)
+                if isinstance(fetched_history, str):
+                    print(fetched_history)
+                else:
+                    maintenance_date = input(f"Enter Maintenance Date [{fetched_history['maintenance_date']}]: ")
+                    if maintenance_date == "":
+                        maintenance_date = None
+                    else:
+                        maintenance_date = maintenance_date.strip()
+
+                    work_performed = input(f"Enter Work Performed [{fetched_history['work_performed']}]: ")
+                    if work_performed == "":
+                        work_performed = None
+                    else:
+                        work_performed = work_performed.strip()
+
+                    parts_replaced = input(f"Enter Parts Replaced [{fetched_history['parts_replaced']}]: ")
+                    if parts_replaced == "":
+                        parts_replaced = None
+                    else:
+                        parts_replaced = parts_replaced.strip()
+
+                    cost = input(f"Enter Cost [{fetched_history['cost']}]: ")
+                    if cost == "":
+                        cost = None
+                    else:
+                        cost = float(cost)
+
+                    currency = input(f"Enter Currency [{fetched_history['currency']}]: ")
+                    if currency == "":
+                        currency = None
+                    else:
+                        currency = currency.strip()
+
+                    result = update_maintenance_history(
+                        history_id,
+                        maintenance_date=maintenance_date if maintenance_date else None,
+                        work_performed=work_performed if work_performed else None,
+                        parts_replaced=parts_replaced if parts_replaced else None,
+                        cost=cost if cost else None,
+                        currency=currency if currency else None
+                    )
+                    print(result)
+
+            elif selection == 2:
+                for history in list_maintenance_histories():
+                    print(history)
+
+            elif selection == 3:
+                history_id = int(input("Enter Maintenance History ID: "))
+                fetched_history = get_maintenance_history_details(history_id)
+                if isinstance(fetched_history, str):
+                    print(fetched_history)
+                else:
+                    print(30 * "-")
+                    print(f"Work Order ID: {fetched_history['work_order']}")
+                    print(f"Maintenance Date: {fetched_history['maintenance_date']}")
+                    print(f"Work Performed: {fetched_history['work_performed']}")
+                    print(f"Parts Replaced: {fetched_history['parts_replaced']}")
+                    print(f"Cost: {fetched_history['cost']}")
+                    print(f"Currency: {fetched_history['currency']}")
+
+            elif selection == 4:
+                history_id = int(input("Enter Maintenance History ID: "))
+                result = delete_maintenance_history(history_id)
+                print(result)
+
+            elif selection == 5:
+                equipment_loop = False
+                break
+
+            else:
+                print("Invalid selection. Please try again.")
 
 
     
