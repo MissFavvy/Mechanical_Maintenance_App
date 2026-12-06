@@ -1,13 +1,14 @@
 import os
 import django
+from datetime import date
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
-from service import list_equipments,add_equipment, update_equipment,get_equipment_details, delete_equipment
-from service import create_work_order,update_work_order, list_work_orders, get_work_order_details, delete_work_order
-from service import create_maintenance_schedule, update_maintenance_schedule, list_maintenance_schedules, get_maintenance_schedule_details, delete_maintenance_schedule 
-from service import create_maintenance_history, update_maintenance_history, list_maintenance_histories, get_maintenance_history_details, delete_maintenance_history
+from core import list_equipments,add_equipment, update_equipment,get_equipment_details, delete_equipment
+from core import create_work_order,update_work_order, list_work_orders, get_work_order_details, delete_work_order
+from core import create_maintenance_schedule, update_maintenance_schedule, list_maintenance_schedules, get_maintenance_schedule_details, delete_maintenance_schedule 
+from core import create_maintenance_history, update_maintenance_history, list_maintenance_histories, get_maintenance_history_details, delete_maintenance_history
 
 
 general_loop = True
@@ -175,9 +176,8 @@ while general_loop == True:
                 equipment_id = int(input("Enter Equipment ID: "))
                 fault_description = input("Enter Fault Description: ")
                 priority = input("Enter Priority (high, medium, low): ")
-                status = input("Enter Status (pending, in progress, completed): ")
 
-                result = create_work_order(equipment_id, fault_description, priority, status)
+                result = create_work_order(equipment_id, fault_description, priority)
                 print(result)
 
             elif selection == 2:
@@ -211,15 +211,15 @@ while general_loop == True:
                         status=status if status else None
                     )
 
-                    if result.status == "completed":
+                    if result.status == "Successfully updated work order" and status == "completed":
                         # create a maintenance history
                         maintenance_history = create_maintenance_history(
                             work_order_id=work_order_id,
-                            maintenance_date=fetched_work_order['last_updated'],  # Assuming you have a last_updated field
-                            work_performed=fetched_work_order['fault_description'],  # You might want to adjust this
-                            parts_replaced="",  # You can modify this as needed
-                            cost=0.0,  # You can modify this as needed
-                            currency="USD"  # You can modify this as needed
+                            maintenance_date=date.today(),
+                            work_performed=fetched_work_order['fault_description'],
+                            parts_replaced="",
+                            cost=0.0,
+                            currency="USD"
                         )
                         print(f"Maintenance history created: {maintenance_history}")
                         

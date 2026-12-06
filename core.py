@@ -84,6 +84,12 @@ def delete_equipment(equipment_id: int) -> str:
     except Equipment_record.DoesNotExist:
         return f"Equipment with ID {equipment_id} was not found"
 
+    if Work_Order.objects.filter(equipment=equipment).exists():
+        return f"Cannot delete {equipment.name} as it has associated work orders"
+
+    if Maintenance_Schedule.objects.filter(equipment=equipment).exists():
+        return f"Cannot delete {equipment.name} as it has associated maintenance schedules"
+    
     equipment.delete()
     return f"Successfully deleted {equipment.name}"
 
@@ -92,7 +98,7 @@ def delete_equipment(equipment_id: int) -> str:
 
 
 #------- start of work order management section ---------
-def create_work_order(equipment_id: int, fault_description: str, priority: Literal["low", "medium", "high"], status: Literal["open", "in_progress", "closed"]) -> str:
+def create_work_order(equipment_id: int, fault_description: str, priority: Literal["low", "medium", "high"]) -> str:
     try:
         equipment = Equipment_record.objects.get(pk=equipment_id)
     except Equipment_record.DoesNotExist:
@@ -102,7 +108,6 @@ def create_work_order(equipment_id: int, fault_description: str, priority: Liter
         equipment=equipment,
         fault_description=fault_description.strip(),
         priority=priority,
-        status=status
     )
 
     return f"Successfully created work order for {equipment.name}"
@@ -147,6 +152,8 @@ def delete_work_order(work_order_id: int) -> str:
     except Work_Order.DoesNotExist:
         return f"Work order with ID {work_order_id} was not found"
 
+    if Maintenance_History.objects.filter(work_order=work_order).exists():
+        return f"Cannot delete work order for {work_order.equipment.name} as it has associated maintenance history"
     work_order.delete()
     return f"Successfully deleted work order for {work_order.equipment.name}"
 

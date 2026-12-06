@@ -75,4 +75,3 @@ class Maintenance_History(models.Model):
 
     def __str__(self):
         return f"History for {self.work_order.equipment.name} on {self.maintenance_date}"
-    
