@@ -31,7 +31,7 @@ class Work_Order(models.Model):
     )
     fault_description = models.TextField(max_length = 5000, null=False)
     priority = models.CharField(choices = priority_choice)
-    status = models.CharField(choices=status_choice)
+    status = models.CharField(choices=status_choice, default="pending", max_length=20)
 
     def __str__(self):
         return self.name
@@ -45,9 +45,9 @@ class Maintenance_Schedule(models.Model):
     ]
 
     status_choice = [
-        ("pending", "Pending"),
-        ("in_progress", "In Progress"),
-        ("completed", "Completed")
+        ("upcoming", "Upcoming"),
+        ("due", "Due"),
+        ("overdue", "Overdue"),
     ]
 
     equipment = models.ForeignKey(
@@ -58,7 +58,7 @@ class Maintenance_Schedule(models.Model):
     interval = models.IntegerField() 
     interval_unit = models.CharField(choices=units, max_length=20)  # e.g., days, weeks, months
     description = models.TextField(max_length=5000, null=False)
-    status = models.CharField(max_length=20, choices=status_choice)
+    status = models.CharField(max_length=20, choices=status_choice, default="upcoming")
 
     def __str__(self):
         return f"Schedule for {self.equipment.name} on {self.next_maintenance_date}"
@@ -75,3 +75,4 @@ class Maintenance_History(models.Model):
 
     def __str__(self):
         return f"History for {self.work_order.equipment.name} on {self.maintenance_date}"
+    

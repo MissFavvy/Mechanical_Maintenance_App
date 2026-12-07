@@ -179,26 +179,45 @@ def create_maintenance_schedule(equipment_id: int, next_maintenance_date, last_m
 
     return f"Successfully created maintenance schedule for {equipment.name}"
 
-def update_maintenance_schedule(schedule_id: int, next_maintenance_date=None, last_maintenance_date=None, interval: int | None = None, interval_unit: Literal["days", "weeks", "months", "years"] | None = None, description: str | None = None, status: Literal["pending", "in_progress", "completed"] | None = None) -> str:
+def update_maintenance_schedule(
+    schedule_id: int,
+    next_maintenance_date=None,
+    last_maintenance_date=None,
+    interval: int | None = None,
+    interval_unit: Literal["days", "weeks", "months", "years"] | None = None,
+    description: str | None = None,
+    status: Literal["upcoming", "due", "overdue"] | None = None,
+    work_status: bool | None = None,
+) -> str:
     try:
         schedule = Maintenance_Schedule.objects.get(pk=schedule_id)
     except Maintenance_Schedule.DoesNotExist:
         return f"Maintenance schedule with ID {schedule_id} was not found"
 
+    updated_fields = []
     if next_maintenance_date is not None:
         schedule.next_maintenance_date = next_maintenance_date
+        updated_fields.append("next_maintenance_date")
     if last_maintenance_date is not None:
         schedule.last_maintenance_date = last_maintenance_date
+        updated_fields.append("last_maintenance_date")
     if interval is not None:
         schedule.interval = interval
+        updated_fields.append("interval")
     if interval_unit is not None:
         schedule.interval_unit = interval_unit
+        updated_fields.append("interval_unit")
     if description is not None:
         schedule.description = description.strip()
+        updated_fields.append("description")
     if status is not None:
         schedule.status = status
+        updated_fields.append("status")
+    if work_status is not None:
+        schedule.work_status = work_status
+        updated_fields.append("work_status")
 
-    schedule.save()
+    schedule.save(update_fields=updated_fields)
     return f"Successfully updated maintenance schedule for {schedule.equipment.name}"
 
 def list_maintenance_schedules():
@@ -219,7 +238,8 @@ def get_maintenance_schedule_details(schedule_id: int):
         "interval": schedule.interval,
         "interval_unit": schedule.interval_unit,
         "description": schedule.description,
-        "status": schedule.status
+        "status": schedule.status,
+        "work_status": schedule.work_status
     }
 
 def delete_maintenance_schedule(schedule_id: int) -> str:

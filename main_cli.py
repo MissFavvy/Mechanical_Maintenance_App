@@ -211,7 +211,7 @@ while general_loop == True:
                         status=status if status else None
                     )
 
-                    if result.status == "Successfully updated work order" and status == "completed":
+                    if result == "Successfully updated work order" and status == "completed":
                         # create a maintenance history
                         maintenance_history = create_maintenance_history(
                             work_order_id=work_order_id,
@@ -236,7 +236,7 @@ while general_loop == True:
                     print(fetched_work_order)
                 else:
                     print(30 * "-")
-                    print(f"Equipment ID: {fetched_work_order['equipment']}")
+                    print(f"Equipment Name: {fetched_work_order['equipment_name']}")
                     print(f"Fault Description: {fetched_work_order['fault_description']}")
                     print(f"Priority: {fetched_work_order['priority']}")
                     print(f"Status: {fetched_work_order['status']}")
@@ -269,12 +269,12 @@ while general_loop == True:
 
             if selection == 1:
                 equipment_id = int(input("Enter Equipment ID: "))
-                next_maintenance_date = input("Enter Next Maintenance Date (YYYY-MM-DD): ")
+                description = input("Enter Maintenance Task: ")
                 last_maintenance_date = input("Enter Last Maintenance Date (YYYY-MM-DD): ")
-                interval = int(input("Enter Interval: "))
                 interval_unit = input("Enter Interval Unit (days, weeks, months, years): ")
-                description = input("Enter Description: ")
-                status = input("Enter Status (pending, in_progress, completed): ")
+                interval = int(input("Enter Interval: "))
+                next_maintenance_date = input("Enter Next Maintenance Date (YYYY-MM-DD): ")
+                status = input("Enter Status (upcoming, due, overdue): ")
 
                 result = create_maintenance_schedule(
                     equipment_id,
@@ -329,6 +329,18 @@ while general_loop == True:
                     else:
                         status = status.strip()
 
+                    current_work_status = "yes" if fetched_schedule["work_status"] else "no"
+                    work_status = input(f"Is the maintenance work complete? (yes/no) [{current_work_status}]: ").strip().lower()
+                    if work_status == "":
+                        work_status = None
+                    elif work_status in ("yes", "true"):
+                        work_status = True
+                    elif work_status in ("no", "false"):
+                        work_status = False
+                    else:
+                        print("Invalid work status. Enter yes or no.")
+                        continue
+
                     result = update_maintenance_schedule(
                         schedule_id,
                         next_maintenance_date=next_maintenance_date if next_maintenance_date else None,
@@ -336,7 +348,8 @@ while general_loop == True:
                         interval=interval if interval else None,
                         interval_unit=interval_unit if interval_unit else None,
                         description=description if description else None,
-                        status=status if status else None
+                        status=status if status else None,
+                        work_status=work_status
                     )
                     print(result)
 
@@ -351,7 +364,7 @@ while general_loop == True:
                     print(fetched_schedule)
                 else:
                     print(30 * "-")
-                    print(f"Equipment ID: {fetched_schedule['equipment']}")
+                    print(f"Equipment Name: {fetched_schedule['equipment_name']}")
                     print(f"Next Maintenance Date: {fetched_schedule['next_maintenance_date']}")
                     print(f"Last Maintenance Date: {fetched_schedule['last_maintenance_date']}")
                     print(f"Interval: {fetched_schedule['interval']}")
