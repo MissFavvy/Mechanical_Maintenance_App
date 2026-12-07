@@ -304,6 +304,7 @@ def get_maintenance_history_details(history_id: int):
         return f"Maintenance history with ID {history_id} was not found"
 
     return {
+        "work_order_id": history.work_order_id,
         "equipment_name": history.work_order.equipment.name,
         "maintenance_date": history.maintenance_date,
         "work_performed": history.work_performed,

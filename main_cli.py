@@ -456,7 +456,7 @@ while general_loop == True:
                     print(fetched_history)
                 else:
                     print(30 * "-")
-                    print(f"Work Order ID: {fetched_history['work_order']}")
+                    print(f"Work Order ID: {fetched_history['work_order_id']}")
                     print(f"Maintenance Date: {fetched_history['maintenance_date']}")
                     print(f"Work Performed: {fetched_history['work_performed']}")
                     print(f"Parts Replaced: {fetched_history['parts_replaced']}")

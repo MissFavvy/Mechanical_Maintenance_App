@@ -59,6 +59,7 @@ class Maintenance_Schedule(models.Model):
     interval_unit = models.CharField(choices=units, max_length=20)  # e.g., days, weeks, months
     description = models.TextField(max_length=5000, null=False)
     status = models.CharField(max_length=20, choices=status_choice, default="upcoming")
+    work_status = models.BooleanField(default=False)  # Indicates if maintenance work is completed
 
     def __str__(self):
         return f"Schedule for {self.equipment.name} on {self.next_maintenance_date}"
