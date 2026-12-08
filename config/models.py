@@ -17,7 +17,7 @@ class Work_Order(models.Model):
     priority_choice = [
         ("high", "High"),
         ("medium", "Medium"),
-        ("water_pump", "Water pump"),
+        ("low", "Low"),
     ]
 
     status_choice = [

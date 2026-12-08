@@ -30,6 +30,8 @@ def update_equipment(
         temperature: float | None = None,
         vibration: float | None = None,
         operating_hours: int | None = None,
+        *,
+        clear_fields=(),
         ) -> str:
 
     try:
@@ -43,11 +45,12 @@ def update_equipment(
         equipment.equipment_type = equipment_type.strip().title()
     if location is not None:
         equipment.location = location.strip().title()
-    if temperature is not None:
+    # An empty field in the GUI can clear a reading. The CLI can still skip it.
+    if temperature is not None or "temperature" in clear_fields:
         equipment.temperature = temperature
-    if vibration is not None:
+    if vibration is not None or "vibration" in clear_fields:
         equipment.vibration = vibration
-    if operating_hours is not None:
+    if operating_hours is not None or "operating_hours" in clear_fields:
         equipment.operating_hours = operating_hours
 
     equipment.save()
@@ -112,11 +115,16 @@ def create_work_order(equipment_id: int, fault_description: str, priority: Liter
 
     return f"Successfully created work order for {equipment.name}"
 
-def update_work_order(work_order_id: int, fault_description: str | None = None, priority: Literal["low", "medium", "high"] | None = None, status: Literal["open", "in_progress", "closed"] | None = None) -> str:
+def update_work_order(work_order_id: int, fault_description: str | None = None, priority: Literal["low", "medium", "high"] | None = None, status: Literal["pending", "in progress", "completed"] | None = None) -> str:
     try:
         work_order = Work_Order.objects.get(pk=work_order_id)
     except Work_Order.DoesNotExist:
         return f"Work order with ID {work_order_id} was not found"
+
+    if work_order.status.strip().casefold() == "completed":
+        return "Completed work orders cannot be edited"
+    if status == "completed" and Maintenance_History.objects.filter(work_order=work_order).exists():
+        return "This work order already has a maintenance history entry"
 
     if fault_description is not None:
         work_order.fault_description = fault_description.strip()
@@ -220,6 +228,10 @@ def update_maintenance_schedule(
     schedule.save(update_fields=updated_fields)
     return f"Successfully updated maintenance schedule for {schedule.equipment.name}"
 
+def list_schedule_dates():
+    return Maintenance_Schedule.objects.values_list("id", "equipment__name", "next_maintenance_date")
+
+
 def list_maintenance_schedules():
     schedules = Maintenance_Schedule.objects.values_list("id", "equipment__name", "status")
     for id, equipment_name, status in schedules:
@@ -272,7 +284,7 @@ def create_maintenance_history(work_order_id: int, maintenance_date, work_perfor
 
     return f"Successfully created maintenance history for work order {work_order.id}"
 
-def update_maintenance_history(history_id: int, maintenance_date=None, work_performed: str | None = None, parts_replaced: str | None = None, currency: str | None = None, cost: float | None = None) -> str:
+def update_maintenance_history(history_id: int, maintenance_date=None, work_performed: str | None = None, parts_replaced: str | None = None, currency: str | None = None, cost: float | None = None, *, clear_fields=()) -> str:
     try:
         history = Maintenance_History.objects.get(pk=history_id)
     except Maintenance_History.DoesNotExist:
@@ -282,11 +294,11 @@ def update_maintenance_history(history_id: int, maintenance_date=None, work_perf
         history.maintenance_date = maintenance_date
     if work_performed is not None:
         history.work_performed = work_performed.strip()
-    if parts_replaced is not None:
-        history.parts_replaced = parts_replaced.strip()
+    if parts_replaced is not None or "parts_replaced" in clear_fields:
+        history.parts_replaced = parts_replaced.strip() if parts_replaced else None
     if currency is not None:
         history.currency = currency
-    if cost is not None:
+    if cost is not None or "cost" in clear_fields:
         history.cost = cost
 
     history.save()
