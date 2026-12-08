@@ -1,3 +1,5 @@
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
+
 from config.models import Equipment_record, Work_Order, Maintenance_Schedule, Maintenance_History
 from typing import Literal
 

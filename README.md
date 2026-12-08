@@ -1,3 +1,7 @@
+## GenAI Acknowledgement
+
+I acknowledge the use of ChatGPT (OpenAI) to help draft and revise parts of this README.
+
 # Mechanical Maintenance Management System
 
 A terminal application for tracking mechanical equipment, fault reports, recurring maintenance, and completed work. The application uses Django to manage records in a local SQLite database. A separate scheduler advances recurring maintenance and updates due dates and statuses in the background.

@@ -1,3 +1,5 @@
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
+
 import os
 import django
 from datetime import date

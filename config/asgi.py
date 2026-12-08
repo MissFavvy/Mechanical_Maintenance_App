@@ -1,3 +1,5 @@
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
+
 """
 ASGI config for config project.
 

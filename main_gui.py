@@ -1,7 +1,6 @@
-"""Tkinter desktop interface for the Mechanical Maintenance Management System.
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
 
-AI acknowledgment: OpenAI ChatGPT assisted with the design, implementation,
-and verification of this GUI.
+"""Tkinter desktop interface for the Mechanical Maintenance Management System,
 """
 
 import os

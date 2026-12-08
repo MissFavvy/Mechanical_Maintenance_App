@@ -1,3 +1,5 @@
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
+
 from django.db import models
 
 class Equipment_record(models.Model):

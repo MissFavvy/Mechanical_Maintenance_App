@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
+
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
