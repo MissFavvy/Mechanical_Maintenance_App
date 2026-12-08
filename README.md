@@ -72,7 +72,7 @@ Enter the number next to a menu option. When a prompt shows a current value in s
 1. Open **Maintenance Scheduling** and choose **Create Maintenance Schedule**.
 2. Enter the equipment ID, the task, and the last maintenance date.
 3. Enter an interval unit (`days`, `weeks`, `months`, or `years`) and a positive whole-number interval.
-4. Enter the first next maintenance date and its current status. For a four-week interval, enter `weeks` and `4`, then set the first next date 28 days after the last maintenance date.
+4. The CLI calculates, saves, and displays the next maintenance date and its status. For example, an interval of `2` `weeks` from `2026-12-08` gives a next date of `2026-12-22`.
 
 | Schedule status | When to use it |
 | --- | --- |

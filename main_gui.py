@@ -5,9 +5,8 @@
 
 import os
 import tkinter as tk
-from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from math import isfinite
 from tkinter import font, messagebox, ttk
@@ -20,6 +19,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 django.setup()
 
 import core
+from core import INTERVAL_UNITS, schedule_date, schedule_status
 
 
 APP_TITLE = "Mechanical Maintenance"
@@ -32,7 +32,6 @@ NAVY = "#16263d"
 ACCENT = "#1d52a6"
 SELECTION = "#dceaff"
 BORDER = "#d4dee9"
-INTERVAL_UNITS = ("days", "weeks", "months", "years")
 WORK_ORDER_STATUSES = ("pending", "in progress", "completed")
 CURRENCIES = ("GBP", "USD", "EUR", "NGN")
 SCHEDULE_TIMING = ("last_maintenance_date", "interval", "interval_unit")
@@ -178,26 +177,6 @@ def record_rows(section):
             yield record_id, name.removeprefix("equipment-"), tail
         else:
             yield record_id, details.removeprefix("name-")
-
-
-def schedule_status(next_date, today):
-    if next_date < today:
-        return "overdue"
-    return "due" if next_date == today else "upcoming"
-
-
-def schedule_date(last_date, interval, unit):
-    if interval <= 0 or unit not in INTERVAL_UNITS:
-        raise ValueError("Enter a positive interval in days, weeks, months, or years.")
-    if unit == "days":
-        return last_date + timedelta(days=interval)
-    if unit == "weeks":
-        return last_date + timedelta(weeks=interval)
-
-    months = interval * 12 if unit == "years" else interval
-    year_offset, month_index = divmod(last_date.month - 1 + months, 12)
-    year, month = last_date.year + year_offset, month_index + 1
-    return date(year, month, min(last_date.day, monthrange(year, month)[1]))
 
 
 def succeeded(result):

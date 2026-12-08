@@ -9,6 +9,7 @@ django.setup()
 
 from core import list_equipments,add_equipment, update_equipment,get_equipment_details, delete_equipment
 from core import create_work_order,update_work_order, list_work_orders, get_work_order_details, delete_work_order
+from core import schedule_date, schedule_status
 from core import create_maintenance_schedule, update_maintenance_schedule, list_maintenance_schedules, get_maintenance_schedule_details, delete_maintenance_schedule 
 from core import create_maintenance_history, update_maintenance_history, list_maintenance_histories, get_maintenance_history_details, delete_maintenance_history
 
@@ -273,10 +274,16 @@ while general_loop == True:
                 equipment_id = int(input("Enter Equipment ID: "))
                 description = input("Enter Maintenance Task: ")
                 last_maintenance_date = input("Enter Last Maintenance Date (YYYY-MM-DD): ")
-                interval_unit = input("Enter Interval Unit (days, weeks, months, years): ")
-                interval = int(input("Enter Interval: "))
-                next_maintenance_date = input("Enter Next Maintenance Date (YYYY-MM-DD): ")
-                status = input("Enter Status (upcoming, due, overdue): ")
+                interval_unit = input("Enter Interval Unit (days, weeks, months, years): ").strip().lower()
+                try:
+                    last_maintenance_date = date.fromisoformat(last_maintenance_date.strip())
+                    interval = int(input("Enter Interval: "))
+                    next_maintenance_date = schedule_date(last_maintenance_date, interval, interval_unit)
+                except (ValueError, OverflowError) as error:
+                    print(f"Could not create maintenance schedule: {error}")
+                    continue
+
+                status = schedule_status(next_maintenance_date, date.today())
 
                 result = create_maintenance_schedule(
                     equipment_id,
@@ -288,6 +295,9 @@ while general_loop == True:
                     status
                 )
                 print(result)
+                if result.startswith("Successfully"):
+                    print(f"Next Maintenance Date: {next_maintenance_date}")
+                    print(f"Status: {status}")
 
             elif selection == 2:
                 schedule_id = int(input("Enter Maintenance Schedule ID: "))

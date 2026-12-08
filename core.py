@@ -1,5 +1,8 @@
 # AI acknowledgement: OpenAI ChatGPT assisted with this project's code review.
 
+from calendar import monthrange
+from datetime import date, timedelta
+
 from config.models import Equipment_record, Work_Order, Maintenance_Schedule, Maintenance_History
 from typing import Literal
 
@@ -170,6 +173,29 @@ def delete_work_order(work_order_id: int) -> str:
 # -----end of work order management section-----
 
 #------- start of maintenance schedule management section ---------
+
+INTERVAL_UNITS = ("days", "weeks", "months", "years")
+
+
+def schedule_status(next_date, today):
+    if next_date < today:
+        return "overdue"
+    return "due" if next_date == today else "upcoming"
+
+
+def schedule_date(last_date, interval, unit):
+    if interval <= 0 or unit not in INTERVAL_UNITS:
+        raise ValueError("Enter a positive interval in days, weeks, months, or years.")
+    if unit == "days":
+        return last_date + timedelta(days=interval)
+    if unit == "weeks":
+        return last_date + timedelta(weeks=interval)
+
+    months = interval * 12 if unit == "years" else interval
+    year_offset, month_index = divmod(last_date.month - 1 + months, 12)
+    year, month = last_date.year + year_offset, month_index + 1
+    return date(year, month, min(last_date.day, monthrange(year, month)[1]))
+
 
 def create_maintenance_schedule(equipment_id: int, next_maintenance_date, last_maintenance_date, interval: int, interval_unit: Literal["days", "weeks", "months", "years"], description: str, status: Literal["pending", "in_progress", "completed"]) -> str:
     try:
