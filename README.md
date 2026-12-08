@@ -4,9 +4,9 @@ I acknowledge the use of ChatGPT (OpenAI) to help draft and revise parts of this
 
 # Mechanical Maintenance Management System
 
-A terminal application for tracking mechanical equipment, fault reports, recurring maintenance, and completed work. The application uses Django to manage records in a local SQLite database. A separate scheduler advances recurring maintenance and updates due dates and statuses in the background.
+A Python application with a terminal interface (CLI) and a Tkinter desktop interface (GUI) for tracking mechanical equipment, fault reports, recurring maintenance, and completed work. The application uses Django to manage records in a local SQLite database. A separate scheduler advances recurring maintenance and updates due dates and statuses in the background.
 
-## Main menu
+## CLI main menu
 
 | Option | Menu | What you can do |
 | --- | --- | --- |
@@ -20,7 +20,8 @@ A terminal application for tracking mechanical equipment, fault reports, recurri
 
 ### Requirements
 
-- Python 3.13 or later. The repository's `.python-version` selects Python 3.13.
+- Python 3.15 or later. The repository's `.python-version` selects Python 3.15.
+- A desktop session and a Python installation with Tcl/Tk support for the GUI.
 - `uv` to install the dependencies recorded in `uv.lock` and run the project in its local virtual environment.
 
 ### Install and run
@@ -30,10 +31,16 @@ Open a terminal in the repository folder. These commands work in PowerShell and 
 ```sh
 uv sync --locked
 uv run python manage.py migrate
-uv run python main_cli.py
 ```
 
-`uv sync --locked` installs the project's locked dependencies. `migrate` creates `db.sqlite3` on a fresh checkout and applies any pending schema changes to an existing database. The CLI and scheduler share this local database, which Git ignores. Launch the CLI again with `uv run python main_cli.py` after setup.
+`uv sync --locked` installs the project's locked dependencies. `migrate` creates the SQLite database if needed and applies pending schema changes. The CLI, GUI, and scheduler share the local `db.sqlite3` database.
+
+Choose an interface to run from the project folder.
+
+| Interface | Command |
+| --- | --- |
+| Terminal (CLI) | `uv run python main_cli.py` |
+| Desktop (GUI) | `uv run python main_gui.py` |
 
 To start the background scheduler, open a second terminal in the same folder and run the following command.
 
@@ -57,7 +64,7 @@ Enter the number next to a menu option. When a prompt shows a current value in s
 
 1. Open **Work Order** and choose **Create Work Order**. Enter the equipment ID, a fault description, and `high`, `medium`, or `low` for the priority. The order starts as `pending`.
 2. Use **List Work Orders** to find the work order ID. Choose **Update Work Order** to change its details or record progress with `in progress`.
-3. When the work is finished, enter `completed` in lowercase at the status prompt. The CLI creates a maintenance history entry for that work order using today's date and the existing fault description. Each successful update with `completed` creates an entry.
+3. When the work is finished, enter `completed` in lowercase at the status prompt. The CLI creates a maintenance history entry for that work order using today's date and the existing fault description. Completed work orders are locked against further edits.
 4. Open **Maintenance History** and choose **List Maintenance Histories** to find the history ID. Use **Get Maintenance History Details** to see the linked work order, or **Update Maintenance History** to enter the actual work performed, parts replaced, and cost.
 
 ### Create a recurring maintenance schedule
@@ -84,6 +91,16 @@ For monthly and yearly intervals, the scheduler uses calendar months and years. 
 
 Completing a work order records maintenance history. Marking a maintenance schedule complete advances its recurrence through the scheduler. Use the corresponding menu for each action.
 
+## Using the GUI
+
+Use the sidebar to switch between **Equipment**, **Work Orders**, **Schedules**, and **Maintenance History**. Select a row to see its details, then use **Edit** or **Delete** for that record.
+
+1. **Register equipment.** Open **Equipment → New equipment**. Enter the name, type, and location, then click **Save**. Select the saved record and click **Edit** to add readings.
+2. **Create and complete a work order.** Open **Work Orders → New work order**. Select the equipment, describe the fault, and choose a priority. To complete the order, select it, click **Edit**, and set **Status** to **completed**. Enter the work performed and select a currency. Add any parts replaced and cost if applicable. Click **Save** to complete the order and create its history entry.
+3. **Create a recurring schedule.** Open **Schedules → New schedule**. Select the equipment and enter the task, last maintenance date (`YYYY-MM-DD`), interval, and interval unit. Check the calculated next date before saving.
+4. **Record scheduled work.** With the scheduler running, edit the schedule and tick **Advance on the next scheduler pass**. Save, wait for the next pass, then click **Refresh** to see the updated date.
+5. **Review maintenance history.** Open **Maintenance History** and select the entry linked to your completed work order. Use **Edit** to correct the work performed, parts, currency, or cost.
+
 ## Data model and project layout
 
 Each work order and recurring schedule belongs to an equipment record. Each history entry belongs to a work order. Equipment with linked work orders or schedules and work orders with linked history are protected from deletion.
@@ -91,6 +108,7 @@ Each work order and recurring schedule belongs to an equipment record. Each hist
 | File or directory | Role |
 | --- | --- |
 | [`main_cli.py`](main_cli.py) | Terminal menus, input prompts, and output formatting. |
+| [`main_gui.py`](main_gui.py) | Tkinter desktop interface and record forms. |
 | [`core.py`](core.py) | Functions for creating, updating, listing, retrieving, and deleting records. |
 | [`schedular.py`](schedular.py) | Background recurrence and schedule status updates. |
 | [`config/models.py`](config/models.py) | Django models for equipment, work orders, schedules, and history. |
@@ -110,8 +128,9 @@ uv run python manage.py showmigrations config
 
 | Symptom | What to check |
 | --- | --- |
-| Django reports a missing table or column. | Run `uv run python manage.py migrate` from the same checkout you use to launch the CLI. |
+| Django reports a missing table or column. | Run `uv run python manage.py migrate` from the same checkout you use to launch the app. |
 | A work order was updated but its history entry is missing. | Use `completed` in lowercase in **Update Work Order**, then check **List Maintenance Histories**. |
 | A completed schedule still shows the old next date. | Check that `schedular.py` is running from the same project folder, confirm that you answered `yes` at the schedule completion prompt, and wait for the next scheduler pass. |
 | The scheduler rejects an interval. | Open the schedule and use a positive whole number with one of the four lowercase interval units. |
+| The GUI reports a Tcl/Tk error. | Run `uv run python -m tkinter` in a desktop session to check whether Tcl/Tk is available to the project's Python interpreter. |
 | The CLI reports that an ID does not exist. | Use the list option in the same menu and enter the ID for that record type. Equipment, work orders, schedules, and history entries have their own IDs. |
