@@ -25,7 +25,15 @@ while general_loop == True:
     4) Maintenance History
     5) Exit System
     """)
-    option = int(input("Insert Option e.g 1 : "))
+    try:
+        option = int(input("Insert Option e.g 1 : "))
+    except ValueError:
+        print("Invalid selection. Enter a number from 1 to 5.")
+        continue
+
+    if option not in range(1, 6):
+        print("Invalid selection. Enter a number from 1 to 5.")
+        continue
     if option == 5:
         general_loop = False
         break
@@ -305,41 +313,33 @@ while general_loop == True:
                 if isinstance(fetched_schedule, str):
                     print(fetched_schedule)
                 else:
-                    next_maintenance_date = input(f"Enter Next Maintenance Date [{fetched_schedule['next_maintenance_date']}]: ")
-                    if next_maintenance_date == "":
-                        next_maintenance_date = None
-                    else:
-                        next_maintenance_date = next_maintenance_date.strip()
+                    last_maintenance_date = input(f"Enter Last Maintenance Date [{fetched_schedule['last_maintenance_date']}]: ").strip()
+                    interval = input(f"Enter Interval [{fetched_schedule['interval']}]: ").strip()
+                    interval_unit = input(f"Enter Interval Unit [{fetched_schedule['interval_unit']}]: ").strip().lower()
 
-                    last_maintenance_date = input(f"Enter Last Maintenance Date [{fetched_schedule['last_maintenance_date']}]: ")
-                    if last_maintenance_date == "":
-                        last_maintenance_date = None
-                    else:
-                        last_maintenance_date = last_maintenance_date.strip()
+                    try:
+                        last_maintenance_date = date.fromisoformat(last_maintenance_date) if last_maintenance_date else fetched_schedule["last_maintenance_date"]
+                        interval = int(interval) if interval else fetched_schedule["interval"]
+                        interval_unit = interval_unit or fetched_schedule["interval_unit"]
 
-                    interval = input(f"Enter Interval [{fetched_schedule['interval']}]: ")
-                    if interval == "":
-                        interval = None
-                    else:
-                        interval = int(interval)
+                        # Recalculate the next date when the schedule timing changes.
+                        next_maintenance_date = fetched_schedule["next_maintenance_date"]
+                        if (last_maintenance_date, interval, interval_unit) != (
+                            fetched_schedule["last_maintenance_date"],
+                            fetched_schedule["interval"],
+                            fetched_schedule["interval_unit"],
+                        ):
+                            next_maintenance_date = schedule_date(last_maintenance_date, interval, interval_unit)
+                    except (ValueError, OverflowError) as error:
+                        print(f"Could not update maintenance schedule: {error}")
+                        continue
 
-                    interval_unit = input(f"Enter Interval Unit [{fetched_schedule['interval_unit']}]: ")
-                    if interval_unit == "":
-                        interval_unit = None
-                    else:
-                        interval_unit = interval_unit.strip()
-
+                    status = schedule_status(next_maintenance_date, date.today())
                     description = input(f"Enter Description [{fetched_schedule['description']}]: ")
                     if description == "":
                         description = None
                     else:
                         description = description.strip()
-
-                    status = input(f"Enter Status [{fetched_schedule['status']}]: ")
-                    if status == "":
-                        status = None
-                    else:
-                        status = status.strip()
 
                     current_work_status = "yes" if fetched_schedule["work_status"] else "no"
                     work_status = input(f"Is the maintenance work complete? (yes/no) [{current_work_status}]: ").strip().lower()
@@ -355,15 +355,18 @@ while general_loop == True:
 
                     result = update_maintenance_schedule(
                         schedule_id,
-                        next_maintenance_date=next_maintenance_date if next_maintenance_date else None,
-                        last_maintenance_date=last_maintenance_date if last_maintenance_date else None,
-                        interval=interval if interval else None,
-                        interval_unit=interval_unit if interval_unit else None,
+                        next_maintenance_date=next_maintenance_date,
+                        last_maintenance_date=last_maintenance_date,
+                        interval=interval,
+                        interval_unit=interval_unit,
                         description=description if description else None,
-                        status=status if status else None,
+                        status=status,
                         work_status=work_status
                     )
                     print(result)
+                    if result.startswith("Successfully"):
+                        print(f"Next Maintenance Date: {next_maintenance_date}")
+                        print(f"Status: {status}")
 
             elif selection == 3:
                 for schedule in list_maintenance_schedules():
