@@ -275,7 +275,11 @@ while general_loop == True:
             6) Back to Main Menu
             """)
             
-            selection = int(input("""Insert Option e.g 1 : """))
+            try:
+                selection = int(input("""Insert Option e.g 1 : """))
+            except ValueError:
+                print("Invalid selection. Enter a number from 1 to 6.")
+                continue
             print(30 * "-")
 
             if selection == 1:
